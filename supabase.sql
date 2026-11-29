@@ -1,17 +1,21 @@
--- Rode este arquivo inteiro no Supabase: SQL Editor > New query > Run
-create table if not exists docs (
-  col  text  not null,
-  id   text  not null,
-  data jsonb not null default '{}',
-  primary key (col, id)
-);
-alter table docs enable row level security;
-drop policy if exists "logados leem e gravam" on docs;
-create policy "logados leem e gravam" on docs for all to authenticated using (true) with check (true);
-alter publication supabase_realtime add table docs;
-
-insert into storage.buckets (id, name, public) values ('fotos', 'fotos', true) on conflict (id) do nothing;
-drop policy if exists "logados enviam fotos" on storage.objects;
-create policy "logados enviam fotos" on storage.objects for insert to authenticated with check (bucket_id = 'fotos');
-drop policy if exists "logados apagam fotos" on storage.objects;
-create policy "logados apagam fotos" on storage.objects for delete to authenticated using (bucket_id = 'fotos');
+-- OPCIONAL. Rode no SQL Editor do Supabase só se quiser que o banco também respeite os cargos.
+-- Não cria tabelas: só troca as regras de acesso (RLS) da tabela docs.
+-- Quem pode gravar: Admin, ou quem tem (no perfil ou no cargo) alguma permissão de edição
+-- (terminada em _edit, _mod ou "usr"). Qualquer pessoa logada pode incluir RPs e registrar auditoria.
+create or replace function pode_editar() returns boolean language sql security definer set search_path = public stable as $$
+  select exists (
+    select 1 from docs u
+    where u.col = 'users' and u.data->>'uid' = auth.uid()::text
+      and (
+        u.data->>'nivel' = 'Admin'
+        or exists (select 1 from jsonb_array_elements_text(coalesce(u.data->'perms','[]'::jsonb)) p
+                   where right(p,5) = '_edit' or right(p,4) = '_mod' or p = 'usr')
+        or exists (select 1 from docs c, jsonb_array_elements_text(coalesce(c.data->'perms','[]'::jsonb)) p
+                   where c.col = 'cargos' and c.id = u.data->>'cargo'
+                     and (right(p,5) = '_edit' or right(p,4) = '_mod' or p = 'usr'))
+      )
+  )
+$$;
+drop policy if exists "admin altera tudo" on docs;
+drop policy if exists "quem edita altera" on docs;
+create policy "quem edita altera" on docs for all to authenticated using (pode_editar()) with check (pode_editar());
