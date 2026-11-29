@@ -138,7 +138,6 @@ const CFG={
 };
 const TABS=[["painel","Painel",()=>me,"📊"],["rps","Conteúdo criado",()=>can("rps_ver"),"🎬"],["dominas","Dominas",()=>can("rps_ver"),"⚔️"],["families","Famílias",()=>can("fam")||can("fam_ver"),"👥"],["products","Produtos",()=>can("prod")||can("prod_ver"),"📦"],["temp","Produtos temporários",()=>can("prod")||can("prod_ver"),"⏳"],["locais","Mapas",()=>can("loc")||can("loc_ver"),"🗺️"],["lados","Lados",()=>can("rps_ver"),"🏴"],["users","Criadores e acessos",()=>can("usr"),"🔑"]];
 
-
 function fieldHtml(f,v){const id="f_"+f.k,o=(typeof f.o==="function"?f.o():f.o||[]).map(x=>Array.isArray(x)?x:[x,x]);
  if(f.t==="fotos")return`<fieldset><legend>${f.l}</legend><div id="fl">${fotosHtml()}</div><input type="file" id="f_fotos_in" accept="image/*" multiple></fieldset>`;
  if(f.t==="items")return`<label>${f.l}<textarea id="${id}" rows="8" placeholder="FIVE ; 30000 ; 35000">${esc((v||[]).map(i=>i.n+" ; "+(i.min??"")+" ; "+(i.max??"")).join("\n"))}</textarea></label>`;
@@ -185,8 +184,6 @@ function rpsView(){const ed=can("rps_edit"),n=t=>S.rps.filter(r=>r.tipo===t).len
  <div class="row" style="margin-top:10px"><input id="rq" placeholder="Buscar por descrição…" value="${esc(rq.q)}" style="flex:2;min-width:160px;width:auto"><input id="rf" placeholder="Filtrar por família…" value="${esc(rq.f)}" style="flex:1;min-width:140px;width:auto"></div>
  <div class="row" style="margin-top:8px">${["Todos","RP","Evento","Reunião"].map(t=>`<button class="sm ${rq.t===t?"on":""}" data-rt="${t}">${t.toUpperCase()}</button>`).join("")}<span class="mut">|</span>${["all",...LADOS].map(l=>`<button class="sm ${(rq.l||"all")===l?"on":""}" data-rs="${esc(l)}">${l==="all"?"TODOS OS LADOS":esc(l).toUpperCase()}</button>`).join("")}</div>
  <div class="mut" style="font-size:12px;margin:10px 0"><b style="color:var(--tx)">${S.rps.length}</b> registros · <span style="color:var(--pk)">${n("RP")} RPs</span> · <span style="color:var(--bl)">${n("Evento")} Eventos</span> · ${n("Reunião")} Reuniões</div><div id="rl">${rpsCards()}</div>`}
-function srvView(){const ed=can("srv"),u={},last={};S.rps.forEach(r=>(r.srv||[]).forEach(k=>{u[k]=(u[k]||0)+1;if(!last[k]||r.data>last[k])last[k]=r.data}));
- return`<h2 style="margin:12px 0 0;font-size:18px">Serviços</h2><div class="card tw"><table><tr><th>Serviço</th><th>Responsável</th><th>Contato</th><th>Usos no conteúdo</th><th>Último uso</th>${ed?"<th></th>":""}</tr>${SERV.map(k=>{const id=k.toLowerCase().normalize("NFD").replace(/[^a-z]/g,""),d=S.servicos.find(x=>x.id===id)||{};return`<tr><td><b>${k}</b></td><td>${esc(d.resp)||"—"}</td><td>${esc(d.tel)||"—"}</td><td>${u[k]||0}</td><td>${last[k]?fmt(last[k]):"—"}</td>${ed?`<td><button class="sm" data-e="servicos|${id}">Editar</button></td>`:""}</tr>`}).join("")}</table></div>`}
 function reportHtml(){const rs=S.rps.filter(r=>r.data>=per.a&&r.data<=per.b),n=t=>rs.filter(r=>r.tipo===t).length;
  const cnt=a=>{const m={};a.forEach(i=>{if(i)m[i]=(m[i]||0)+1});return Object.entries(m).sort((x,y)=>y[1]-x[1])};
  const lines=(e,nm)=>e.map(([i,v])=>`<div class="row"><span class="sp">${esc(nm(i))}</span><b>${v}</b></div>`).join("")||'<span class="mut">—</span>';
@@ -219,7 +216,6 @@ function dash(){const rs=S.rps.filter(r=>r.data>=per.a&&r.data<=per.b),n=t=>rs.f
  ${(()=>{const ds=S.dominas.filter(d=>d.data>=per.a&&d.data<=per.b),pr=ds.flatMap(d=>(d.fams||[]).filter(x=>x.m>=30));return`<div class="card"><b>Dominas no período</b> <span class="tag">${ds.length}</span> <span class="tag tc">🏆 ${pr.length} premiações</span><div style="margin-top:8px">${pr.map(x=>tag((F(x.f)?.nome||"?")+" · "+x.m+" membros","tc")).join("")||'<span class="mut">Nenhuma família com 30+ membros</span>'}</div></div>`})()}
  ${(()=>{const ab={},rc={};rs.forEach(r=>{(r.ausentes||[]).forEach(i=>ab[i]=(ab[i]||0)+1);(r.recusou||[]).forEach(i=>rc[i]=(rc[i]||0)+1)});const ln=m=>Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([i,v])=>tag((F(i)?.nome||"?")+" · "+v,"t0")).join("")||'<span class="mut">Nenhuma</span>';return`<div class="two"><div class="card"><b>Famílias ausentes</b><div style="margin-top:8px">${ln(ab)}</div></div><div class="card"><b>Não quiseram participar</b><div style="margin-top:8px">${ln(rc)}</div></div></div>`})()}
  ${(()=>{const u={};rs.forEach(r=>(r.srv||[]).forEach(k=>u[k]=(u[k]||0)+1));return`<div class="card"><b>Serviços usados no conteúdo</b><div style="margin-top:8px">${SERV.map(k=>tag(k+" · "+(u[k]||0),u[k]?"tk":"")).join("")}</div></div>`})()}
- 
  <div class="card"><b>Sem participação em RP</b> <span class="tag t0">${sem.length}</span><div style="margin-top:8px">${sem.map(f=>tag(f.nome+" · "+(f.lado||"-"))).join("")||'<span class="mut">Todas participaram</span>'}</div></div>`}
 
 function render(){const a=$("#app");
