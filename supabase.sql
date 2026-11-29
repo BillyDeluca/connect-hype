@@ -19,3 +19,4 @@ $$;
 drop policy if exists "admin altera tudo" on docs;
 drop policy if exists "quem edita altera" on docs;
 create policy "quem edita altera" on docs for all to authenticated using (pode_editar()) with check (pode_editar());
+
