@@ -59,7 +59,7 @@ const LADOS=["Irmandade","Del Cartel"],TIPOS=["RP","Evento","Reunião"],MODELOS=
 const PERMS=[["rps_ver","Ver RPs"],["rps_edit","Registrar RPs"],["fam","Gerenciar famílias"],["prod","Gerenciar produtos"],["usr","Gerenciar usuários"],["dom","Gerenciar Dominas"],["loc","Gerenciar mapas"],["srv","Gerenciar lados"],["fam_ver","Ver famílias (só leitura)"],["prod_ver","Ver produtos (só leitura)"],["loc_ver","Ver mapas e CDS (só leitura)"]];
 const PRESET={Admin:PERMS.map(p=>p[0]),Staff:["rps_ver","rps_edit","fam","prod","dom","loc","srv"],"Criador":["rps_ver","rps_edit","fam_ver","prod_ver","loc_ver"]};
 const $=s=>document.querySelector(s);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&","<":"<",">":">",'"':""","'":"'"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>c==="&"?"&amp;":c==="<"?"&lt;":c===">"?"&gt;":c==='"'?"&quot;":"&#39;");
 const fmt=d=>d?d.split("-").reverse().join("/"):"";
 const today=new Date().toISOString().slice(0,10);
 let db=null,me=null,shown=0,tab="painel",S={families:[],products:[],rps:[],users:[],dominas:[],locais:[],lados:[],temp:[]},got={},per={a:today.slice(0,8)+"01",b:today},sid="";
