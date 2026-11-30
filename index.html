@@ -103,7 +103,7 @@ h1,h2,h3,.brand{font-family:Poppins,sans-serif;text-transform:none;letter-spacin
 <div id="md"><div id="mb"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const SBURL="https://znscdjqrlzuiihbwqlro.supabase.co",SBKEY="sb_publishable_fEEMnmdqWPrFSXEJc4mHlg_gPKAaCkW";
+const SBURL="https://znscdjqrlzuiihbwqlro.supabase.co",SBKEY="COLE_AQUI_SUA_CHAVE_PUBLICA_ANON";
 const SB=supabase.createClient(SBURL,SBKEY),PUB=SBURL+"/storage/v1/object/public/fotos/";
 const LADOS=["Irmandade","Del Cartel"],TIPOS=["RP","Evento","Reunião"],MODELOS=["Contrato","Ticket"];
 const PERMS=[["rps_ver","Ver conteúdo criado"],["rps_add","Incluir RPs"],["rps_mod","Editar e excluir RPs"],["fam_ver","Ver famílias"],["fam_edit","Gerenciar famílias"],["loc_ver","Ver mapas e CDS"],["loc_edit","Gerenciar mapas"],["prod_ver","Ver produtos e temporários"],["prod_edit","Gerenciar produtos e temporários"],["dom_ver","Ver Dominas"],["dom_edit","Gerenciar Dominas"],["lados_ver","Ver lados"],["lados_edit","Gerenciar lados"],["srv_edit","Gerenciar serviços"],["rel","Ver relatórios"],["usr","Gerenciar usuários e cargos"],["bkp","Backup"],["aud","Auditoria"]];
@@ -111,7 +111,7 @@ const LEG={rps_edit:"rps_add",fam:"fam_ver",prod:"prod_ver",loc:"loc_ver",dom:"d
 const CRI_PERMS=["rps_ver","rps_add","fam_ver","loc_ver","prod_ver","dom_ver"];
 const PRESET={Admin:PERMS.map(p=>p[0])};
 const $=s=>document.querySelector(s);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&","<":"<",">":">",'"':""","'":"'"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=d=>d?d.split("-").reverse().join("/"):"";
 const today=new Date().toISOString().slice(0,10);
 let db=null,me=null,shown=0,tab="painel",S={families:[],products:[],rps:[],users:[],dominas:[],locais:[],lados:[],temp:[],audit:[],backups:[],cargos:[],servicos:[]},got={},per={a:today.slice(0,8)+"01",b:today},sid="";
@@ -221,6 +221,9 @@ const TABS=[["painel","Painel",()=>me,"📊",""],["rps","Conteúdo criado",()=>c
 const GRP={g:"Geral",a:"Administração",s:"Sistema"};
 function navHtml(vis){let last="x";return vis.map(t=>{const g=t[4]||"",h=(g!==last&&GRP[g])?`<div class="ngh">${GRP[g]}</div>`:"";last=g;return h+`<button class="${t[0]===tab?"on":""}" data-t="${t[0]}"><span class="ic">${t[3]}</span><span class="lb">${t[1]}</span></button>`}).join("")}
 
+
+
+
 function fieldHtml(f,v){const id="f_"+f.k,o=(typeof f.o==="function"?f.o():f.o||[]).map(x=>Array.isArray(x)?x:[x,x]);
  if(f.t==="combo")return`<label>${f.l}<input id="${id}" list="dl_${f.k}" value="${esc(v??"")}" autocomplete="off"><datalist id="dl_${f.k}">${o.map(([a])=>`<option value="${esc(a)}">`).join("")}</datalist></label>`;
  if(f.t==="color")return`<label>${f.l}<input id="${id}" type="color" value="${esc(v||"#ff1fa8")}" style="height:46px;padding:4px"></label>`;
@@ -229,6 +232,7 @@ function fieldHtml(f,v){const id="f_"+f.k,o=(typeof f.o==="function"?f.o():f.o||
  if(f.t==="fotos")return`<fieldset><legend>${f.l}</legend><div id="fl">${fotosHtml()}</div><input type="file" id="f_fotos_in" accept="image/*" multiple></fieldset>`;
  if(f.t==="items")return`<label>${f.l}<textarea id="${id}" rows="8" placeholder="FIVE ; 30000 ; 35000">${esc((v||[]).map(i=>i.n+" ; "+(i.min??"")+" ; "+(i.max??"")).join("\n"))}</textarea></label>`;
  if(f.t==="fmem")return`<fieldset><legend>${f.l}</legend><input class="fq" data-t="#${id}" placeholder="🔍 Pesquisar família…" style="margin-bottom:8px"><div id="${id}" style="max-height:340px;overflow:auto">${o.map(([a,b])=>{const x=(v||[]).find(y=>y.f===a);return`<div class="row frow" data-fid="${esc(a)}" data-q="${esc(b.toLowerCase())}" style="margin:4px 0"><span class="dot" style="background:${lcol(F(a)?.lado)}"></span><span class="sp" style="font-weight:600">${esc(b)}</span><input type="number" min="0" placeholder="membros" style="width:110px" value="${x?x.m:""}"></div>`}).join("")||'<span class="mut">Nada cadastrado ainda</span>'}</div></fieldset>`;
+
  if(f.t==="sel")return`<label>${f.l}<select id="${id}"><option value="">—</option>${o.map(([a,b])=>`<option value="${esc(a)}"${a===v?" selected":""}>${esc(b)}</option>`).join("")}</select></label>`;
  if(f.t==="multi")return`<fieldset><legend>${f.l}</legend><div class="chk" id="${id}">${o.map(([a,b])=>`<label><input type="checkbox" value="${esc(a)}"${(v||[]).includes(a)?" checked":""}>${esc(b)}</label>`).join("")||'<span class="mut">Nada cadastrado ainda</span>'}</div></fieldset>`;
  if(f.t==="area"||f.t==="lines")return`<label>${f.l}<textarea id="${id}" rows="3">${esc(f.t==="lines"?(v||[]).join("\n"):v||"")}</textarea></label>`;
@@ -421,6 +425,7 @@ function dash(){const rs=S.rps.filter(r=>r.data>=per.a&&r.data<=per.b),n=t=>rs.f
  ${(()=>{const ds=S.dominas.filter(d=>d.data>=per.a&&d.data<=per.b),pr=ds.flatMap(d=>(d.fams||[]).filter(x=>x.m>=30));return`<div class="card"><b>Dominas no período</b> <span class="tag">${ds.length}</span> <span class="tag tc">🏆 ${pr.length} premiações</span><div style="margin-top:8px">${pr.map(x=>tag((F(x.f)?.nome||"?")+" · "+x.m+" membros","tc")).join("")||'<span class="mut">Nenhuma família com 30+ membros</span>'}</div></div>`})()}
  ${(()=>{const ab={},rc={};rs.forEach(r=>{(r.ausentes||[]).forEach(i=>ab[i]=(ab[i]||0)+1);(r.recusou||[]).forEach(i=>rc[i]=(rc[i]||0)+1)});const ln=m=>Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([i,v])=>tag((F(i)?.nome||"?")+" · "+v,"t0")).join("")||'<span class="mut">Nenhuma</span>';return`<div class="two"><div class="card"><b>Famílias ausentes</b><div style="margin-top:8px">${ln(ab)}</div></div><div class="card"><b>Não quiseram participar</b><div style="margin-top:8px">${ln(rc)}</div></div></div>`})()}
  ${(()=>{const u={};rs.forEach(r=>(r.srv||[]).forEach(k=>u[k]=(u[k]||0)+1));return`<div class="card"><b>Serviços usados no conteúdo</b><div style="margin-top:8px">${SERV.map(k=>tag(k+" · "+(u[k]||0),u[k]?"tk":"")).join("")}</div></div>`})()}
+ 
  <div class="card"><b>Sem participação em RP</b> <span class="tag t0">${sem.length}</span><div style="margin-top:8px">${sem.map(f=>tag(f.nome+" · "+(f.lado||"-"))).join("")||'<span class="mut">Todas participaram</span>'}</div></div></div>`}
 
 function render(){const a=$("#app");
@@ -434,7 +439,7 @@ function render(){const a=$("#app");
  const vis=TABS.filter(t=>t[2]());if(!vis.find(t=>t[0]===tab))tab="painel";
  const body=tab==="painel"?dash():listView(tab);
  a.innerHTML=`<div class="app"><aside><div class="brand"><span class="hex">CH</span>${LOGO}</div><nav>${navHtml(vis)}</nav><div class="me"><span class="lb">${esc(me.nome)}</span><button class="sm" id="out" title="Sair">Sair</button></div></aside><main><div class="page">${topbar()}<div id="lv">${body}</div></div></main></div>`;
- $("#out").onclick=async()=>{try{await SB.auth.signOut({scope:"local"})}catch(e){}Object.keys(localStorage).filter(k=>k.startsWith("sb-")).forEach(k=>localStorage.removeItem(k));location.reload()};
+ $("#out").onclick=()=>{SB.auth.signOut().then(()=>location.reload())};
  const rb=$("#rel");if(rb)rb.onclick=()=>{tab="relat";render()};const pa=$("#pa");if(pa){pa.onchange=()=>{per.a=pa.value||per.a;render()};$("#pb").onchange=e=>{per.b=e.target.value||per.b;render()}}
  if(!shown){shown=1;if(alertHas()){$("#mb").innerHTML=alertHtml()+'<button class="pri" id="cx" style="margin-top:12px">Entendi</button>';$("#md").style.display="flex";$("#cx").onclick=closeM}}}
 
@@ -445,7 +450,7 @@ function mkDb(){return{collection:c=>({doc:id=>({set:async d=>{const{error}=awai
 function start(){db=mkDb();Object.keys(S).forEach(c=>db.collection(c).onSnapshot(sn=>{S[c]=sn.docs.map(d=>({id:d.id,...d.data()}));if(c==="users")S.users=S.users.map(u=>({...u,nivel:u.nivel||"Criador",perms:Array.isArray(u.perms)?u.perms:[]}));got[c]=1;if(c==="lados")syncLados();if(c==="servicos")syncServ();if($("#md").style.display!=="flex")render()},()=>{got[c]=1;render()}));setTimeout(()=>{Object.keys(S).forEach(c=>got[c]=1);render()},10000)}
 function login0(a){
  a.innerHTML=`<div class="card lg"><h1 style="margin-bottom:4px">Connect <b>Hype</b></h1><p class="mut" style="margin:0">${uid?"Seu acesso não tem perfil neste painel. Fale com o administrador.":first?"Primeiro acesso: informe o login do administrador e crie uma senha.":"Entre com seu login e senha."}</p>${uid?'<button id="out" style="margin-top:14px">Sair</button>':`${first?'<label>Nome<input id="ln"></label>':""}<label>Login<input id="lu" autocomplete="username" autocapitalize="none"></label><label>Senha<input id="lp" type="password" autocomplete="current-password"></label><div class="err" id="er"></div><button class="pri" id="go" style="width:100%;margin-top:14px">${first?"Criar administrador":"Entrar"}</button>`}</div>`;
- if(uid){$("#out").onclick=async()=>{try{await SB.auth.signOut({scope:"local"})}catch(e){}Object.keys(localStorage).filter(k=>k.startsWith("sb-")).forEach(k=>localStorage.removeItem(k));location.reload()};return}
+ if(uid){$("#out").onclick=()=>SB.auth.signOut().then(()=>location.reload());return}
  const go=async()=>{const u=$("#lu").value.trim().toLowerCase(),p=$("#lp").value;if(!u||!p)return $("#er").textContent="Informe login e senha";$("#er").textContent="";
   try{let adopted=false;if(first)adopted=(await api("save",{login:u,senha:p,first:true,nome:($("#ln").value.trim()||u)})).adopted;
    const{data,error}=await SB.auth.signInWithPassword({email:u+"@connecthype.app",password:p});if(error)return $("#er").textContent="Login ou senha incorretos";
