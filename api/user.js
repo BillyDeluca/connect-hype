@@ -5,7 +5,7 @@ const { createClient } = require("@supabase/supabase-js");
 const { randomUUID } = require("crypto");
 
 const DOMINIO = "@connecthype.app";
-const PERMS_ADMIN = ["rps_ver", "rps_edit", "fam_ver", "loc_ver", "prod_ver"];
+const PERMS_ADMIN = ["rps_ver", "rps_add", "rps_mod", "fam_ver", "fam_edit", "loc_ver", "loc_edit", "prod_ver", "prod_edit", "dom_ver", "dom_edit", "lados_ver", "lados_edit", "srv_edit", "rel", "usr", "bkp", "aud"];
 
 const emailDe = (login) => `${String(login || "").toLowerCase().trim()}${DOMINIO}`;
 const loginValido = (login) => /^[a-z0-9._-]{2,30}$/.test(login);
@@ -113,8 +113,17 @@ module.exports = async (req, res) => {
     }
 
     const chamadorAdmin = !!perfilChamador && perfilChamador.nivel === "Admin";
+    // Permissões vindas do cargo (col = "cargos") somam com as permissões individuais do perfil
+    let permsCargo = [];
+    if (perfilChamador && perfilChamador.cargo) {
+      const cg = await sb.from("docs").select("data").eq("col", "cargos").eq("id", perfilChamador.cargo).limit(1);
+      if (!cg.error && cg.data && cg.data[0] && cg.data[0].data && Array.isArray(cg.data[0].data.perms)) {
+        permsCargo = cg.data[0].data.perms;
+      }
+    }
     const chamadorUsr =
-      !!perfilChamador && Array.isArray(perfilChamador.perms) && perfilChamador.perms.includes("usr");
+      !!perfilChamador &&
+      ((Array.isArray(perfilChamador.perms) && perfilChamador.perms.includes("usr")) || permsCargo.includes("usr"));
     const permitido = chamadorAdmin || chamadorUsr;
 
     // Exceção única: enquanto nenhum perfil tem login vinculado, o primeiro acesso cria o administrador.
