@@ -629,18 +629,19 @@ const marcados=(cls,raiz=document)=>[...raiz.querySelectorAll("."+cls+":checked"
 const famChips=(cls,sel=[])=>{const fs=S.families.slice().sort((a,b)=>(a.tablet||"zzz").localeCompare(b.tablet||"zzz")),cols=[...LADOS,...(fs.some(x=>!LADOS.includes(x.lado))?[""]:[])];
  return`<input class="fq" data-t="#fc_${cls}" placeholder="🔍 Pesquisar família…" style="margin-bottom:10px"><div id="fc_${cls}" class="fcols" style="grid-template-columns:repeat(${Math.max(2,cols.length)},minmax(0,1fr))">${cols.map(l=>`<div class="fcol"><div class="fch" style="color:${l?lcol(l):"var(--mut)"}">${esc(l||"Sem lado")}</div>${fs.filter(x=>(LADOS.includes(x.lado)?x.lado:"")===l).map(x=>`<label class="fchip" data-q="${esc(((x.tablet||"")+" "+x.nome).toLowerCase())}" style="--c:${lcol(x.lado)}"><input type="checkbox" class="${cls}" value="${esc(x.id)}"${sel.includes(x.id)?" checked":""}><span>${esc((x.tablet?x.tablet+" · ":"")+x.nome)}</span></label>`).join("")||'<span class="mut" style="font-size:12px">Nenhuma</span>'}</div>`).join("")}</div>`};
 
-function textoValido(t,minWords=3){
+function textoValido(t,minWords=2){
  const s=String(t||"").trim(),limpo=s.toLowerCase().normalize("NFD").replace(/[^a-z0-9\s]/g," ");
  const words=limpo.split(/\s+/).filter(Boolean),letras=limpo.replace(/[^a-z]/g,"");
- if(letras.length<8||words.length<minWords)return false;
- if(/(.){4,}/.test(letras))return false;
+ if(!letras.length)return false;
+ if(/(.)\1{4,}/.test(letras))return false;
  if(/[bcdfghjklmnpqrstvwxyz]{6,}|[aeiou]{5,}/.test(letras))return false;
  const uniq=new Set(letras).size;
  if(letras.length>=12&&uniq<=3)return false;
- const pLimpo=s.toLowerCase().normalize("NFD").replace(/[^a-z0-9\sáéíóúâêôãõç]/g,"");
- const pWords=pLimpo.split(/\s+/).filter(Boolean);
- const reais=pWords.filter(w=>w.length>=3&&/[aeiouáéíóúâêôãõ]/.test(w)&&!/[bcdfghjklmnpqrstvwxyz]{5,}/.test(w.replace(/[^a-z]/g,"")));
- return reais.length>=Math.min(2,minWords);
+ if(minWords===1&&letras.length>=3&&/[aeiou]/.test(letras))return true;
+ if(letras.length<6||words.length<minWords)return false;
+ const pWords=limpo.split(/\s+/).filter(Boolean);
+ const reais=pWords.filter(w=>w.length>=3&&/[aeiou]/.test(w)&&!/[bcdfghjklmnpqrstvwxyz]{5,}/.test(w));
+ return reais.length>=1;
 }
 
 function ideiaCard(i){const meu=i.reservadoPor===me.id,edita=isOwner(),n=(i.dias||[]).length;
@@ -664,7 +665,7 @@ function ideiaForm(id){if(!podeRp()||(id&&!isOwner()))return;const it=S.ideias_r
  const desenhar=n=>{$("#id_dias").innerHTML=Array.from({length:n},(_,k)=>{const d=dias[k]||{};return`<fieldset><legend>Dia ${k+1}</legend><label>Roteiro<textarea rows="4">${esc(d.desc||"")}</textarea></label><label>Famílias (estimativa)<input type="number" min="0" value="${d.qtdFam||""}"></label><div class="lbl">SERVIÇOS</div>${checks("id_s",SERV.map(x=>[x,x]),d.servicos)}<div class="lbl">LADOS</div>${checks("id_l",LADOS.map(x=>[x,x]),d.lados)}</fieldset>`}).join("")};
  desenhar(dias.length);$("#id_n").onchange=e=>{ler();const n=Math.min(30,Math.max(1,Math.floor(Number(e.target.value))||1));e.target.value=n;desenhar(n)};
  $("#sv").onclick=async()=>{ler();const titulo=$("#id_t").value.trim(),categoria=$("#id_c").value.trim(),n=document.querySelectorAll("#id_dias fieldset").length,lista=dias.slice(0,n);
-  if(!titulo||!categoria)return $("#er").textContent="Preencha título e categoria";if(!textoValido(titulo,2))return $("#er").textContent="Digite um título válido (evite textos aleatórios ou sem sentido)";if(!textoValido(categoria,1))return $("#er").textContent="Digite uma categoria válida";if(lista.some(d=>!d.desc))return $("#er").textContent="Escreva o roteiro de cada dia";if(lista.some(d=>!textoValido(d.desc,4)))return $("#er").textContent="Escreva um roteiro coerente em cada dia (evite textos aleatórios ou sem sentido)";
+  if(!titulo||!categoria)return $("#er").textContent="Preencha título e categoria";if(!textoValido(titulo,2))return $("#er").textContent="Digite um título válido (evite textos aleatórios ou sem sentido)";if(!textoValido(categoria,1))return $("#er").textContent="Digite uma categoria válida";if(lista.some(d=>!d.desc))return $("#er").textContent="Escreva o roteiro de cada dia";if(lista.some(d=>!textoValido(d.desc,3)))return $("#er").textContent="Escreva um roteiro coerente em cada dia (evite textos aleatórios ou sem sentido)";
   $("#sv").disabled=true;try{const cur=id?await ideiaDoc(id):null;if(id&&!cur)throw new Error("essa ideia não existe mais");if(cur&&cur.diaAtual>n)throw new Error("o RP reservado já está no Dia "+cur.diaAtual);
    const base=cur||{criadoPor:me.id,criadoPorNome:me.nome,criadoEm:new Date().toISOString()};
    if(await ideiaGravar(id||crypto.randomUUID(),{...base,titulo,categoria,numDias:n,dias:lista}))return closeM()}catch(e){$("#er").textContent="Não foi possível salvar: "+e.message}$("#sv").disabled=false}}
