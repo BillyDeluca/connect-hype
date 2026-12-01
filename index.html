@@ -695,6 +695,7 @@ function ideiasView(){const ok=libOk(),ord=S.ideias_rp.filter(podeVerIdeia),meus
  :'<div class="card al"><b style="color:var(--rd)">🔒 Biblioteca bloqueada</b><div class="mut">Publique 1 Ideia de RP pública (aprovada) (meta dos últimos 7 dias) para liberar.</div></div>'+(meus.length?'<h3>Seu RP em andamento</h3>'+meus.map(ideiaCard).join(""):""))}
 
 const abrirModal=h=>{$("#mb").innerHTML=h+'<div class="err" id="er"></div><div class="row" style="margin-top:14px"><button class="pri" id="sv">Salvar</button><button id="cx">Cancelar</button></div>';$("#md").style.display="flex";$("#cx").onclick=closeM};
+const fecharModalIdeia=()=>{const md=$("#md");if(md)md.style.display="none";alertOpen=false;if(me)render()};
 async function ideiaDoc(id){const{data,error}=await SB.from("docs").select("data").eq("col","ideias_rp").eq("id",id).maybeSingle();if(error)throw error;return data&&data.data}
 async function ideiaGravar(id,o){if(!await save("ideias_rp",id,o))return false;S.ideias_rp=[...S.ideias_rp.filter(i=>i.id!==id),{id,...o}];return true}
 
@@ -730,7 +731,7 @@ function ideiaForm(id){const existing=id?S.ideias_rp.find(i=>i.id===id):null;if(
    const aprovada=id?(cur.aprovada!==false):isOwner();
    if(await ideiaGravar(id||crypto.randomUUID(),{...base,titulo,categoria,particular,aprovada,numDias:n,dias:lista})){
     if(!id&&!aprovada)toast("RP enviado para aprovação do Owner!");
-    return closeM}
+    fecharModalIdeia();return}
   }catch(e){$("#er").textContent="Não foi possível salvar: "+e.message}$("#sv").disabled=false}}
 
 const rpAberto=()=>!me.liberarMultiRp&&S.ideias_rp.find(i=>i.reservadoPor===me.id);
@@ -742,7 +743,7 @@ function ideiaUsar(id){if(!podeRp()||!libOk())return;const i=S.ideias_rp.find(x=
  $("#sv").textContent="Reservar";rever();document.querySelectorAll(".id_f").forEach(c=>c.onchange=()=>{$("#id_ok").value="";rever()});$("#id_ok").onchange=rever;
  $("#sv").onclick=async()=>{const fams=marcados("id_f");if(!fams.length)return $("#er").textContent="Escolha pelo menos uma família";if(precisa()&&!$("#id_ok").value)return $("#er").textContent="Confirme que comunicou o setor responsável";$("#sv").disabled=true;
   try{const cur=await ideiaDoc(id);if(!cur||cur.aprovada===false)throw new Error("essa ideia ainda não foi aprovada");if(cur.reservadoPor)throw new Error("essa ideia não está mais livre");if(rpAberto())throw new Error("você já tem um RP pendente");
-   if(await ideiaGravar(id,{...cur,reservadoPor:me.id,reservadoNome:me.nome,diaAtual:1,famsReserva:fams}))return closeM()}catch(e){$("#er").textContent="Não foi possível reservar: "+e.message}$("#sv").disabled=false}}
+   if(await ideiaGravar(id,{...cur,reservadoPor:me.id,reservadoNome:me.nome,diaAtual:1,famsReserva:fams})){fecharModalIdeia();return}}catch(e){$("#er").textContent="Não foi possível reservar: "+e.message}$("#sv").disabled=false}}
 
 function ideiaConcluir(id){const i=S.ideias_rp.find(x=>x.id===id);if(!i||i.reservadoPor!==me.id||!podeRp())return;
  const x=i.diaAtual||1,total=i.dias.length,d=i.dias[x-1]||{};
@@ -756,7 +757,7 @@ function ideiaConcluir(id){const i=S.ideias_rp.find(x=>x.id===id);if(!i||i.reser
    const rp={titulo,data:new Date().toLocaleDateString("sv"),tipo:"RP",lado:ls.length>1?"Ambos":ls[0]||me.lado||"",fams,srv:d.servicos||[],criadores:[me.id],aux,obs:titulo+(obs?"\n"+obs:""),cad:new Date().toISOString(),por:me.id,ideiaAutor:cur.criadoPor||"",ideiaCriadaEm:cur.criadoEm||"",ideiaParticular:!!cur.particular};
    if(!await save("rps","ideia-"+id+"-d"+x,rp)){$("#sv").disabled=false;return}
    if(x<total)await ideiaGravar(id,{...cur,diaAtual:x+1});else{await db.collection("ideias_rp").doc(id).delete();S.ideias_rp=S.ideias_rp.filter(q=>q.id!==id);audit("excluiu","ideias_rp",cur,"RP concluído")}
-   closeM()}catch(e){$("#er").textContent="Não foi possível concluir: "+e.message;$("#sv").disabled=false}}}
+   fecharModalIdeia();return}catch(e){$("#er").textContent="Não foi possível concluir: "+e.message;$("#sv").disabled=false}}}
 
 const ideiaAtualizaLista=()=>{const l=$("#id_list");if(l)l.innerHTML=ideiaCardsHtml(S.ideias_rp)};
 async function ideiaAcao(a,id){const i=S.ideias_rp.find(x=>x.id===id);try{
