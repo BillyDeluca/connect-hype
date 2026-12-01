@@ -140,7 +140,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=d=>d?d.split("-").reverse().join("/"):"";
 const today=new Date().toLocaleDateString("sv");
-let db=null,me=null,shown=0,tab="painel",S={families:[],products:[],rps:[],users:[],dominas:[],locais:[],lados:[],temp:[],audit:[],backups:[],cargos:[],servicos:[],entradas:[],removidas:[],spawns:[],spawncats:[]},got={},per={a:today.slice(0,8)+"01",b:today},sid="";
+let db=null,me=null,shown=0,tab="painel",S={families:[],products:[],rps:[],users:[],dominas:[],locais:[],lados:[],temp:[],audit:[],backups:[],cargos:[],servicos:[],entradas:[],removidas:[],spawns:[],spawncats:[],ideias_rp:[]},got={},per={a:today.slice(0,8)+"01",b:today},sid="";
 try{sid=sessionStorage.getItem("ch_u")||""}catch(e){}
 async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ch:"+t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 const U=id=>S.users.find(u=>u.id===id),F=id=>S.families.find(f=>f.id===id);
@@ -151,7 +151,7 @@ const CARGOS_FIXOS={
  owner:{nome:"Owner",funcao:"Outro",nivel:"Admin",ownerOnly:true,perms:PERMS.map(p=>p[0]),resumo:"Acesso total + abas exclusivas do Owner"},
  suporte:{nome:"Suporte",funcao:"Outro",nivel:"Comum",perms:["fam_ver"],resumo:"Só vê o Painel e as Famílias/Ilegais; não cria nem altera nada"}
 };
-const OWNER_LOGIN="";
+const OWNER_LOGIN="billy";
 const cargoKey=u=>{const raw=String((u&&u.cargo)||"").toLowerCase().trim();if(raw==="owner"||(OWNER_LOGIN&&u&&u.login===OWNER_LOGIN.toLowerCase()))return"owner";if(u&&u.nivel==="Admin")return"admin";if(CARGOS_FIXOS[raw])return raw;
  const old=(S.cargos||[]).find(x=>x.id===(u&&u.cargo)),nm=slug(old?old.nome:raw);
  if(nm==="admin")return"admin";if(nm==="suporte")return"suporte";if(nm.startsWith("auxiliar"))return"auxiliar";if(nm==="criador")return"criador";
@@ -177,6 +177,7 @@ const alertHtml=()=>{const p=pend(),ex=showBill()?S.temp.filter(t=>t.enc!=="Sim"
   h+=`<div class="card al"><b style="color:var(--rd)">🏆 RP do prêmio de contingente mínimo (${pd.length})</b><div class="mut" style="font-size:12px">Famílias que atingiram o contingente mínimo do Dominas. Líderes e auxiliares: façam o RP do prêmio e marquem <b>Entregue</b> quando a entrega for feita.</div>${gl.map(l=>{const a=pd.filter(x=>(x.f.lado||"")===l);return a.length?`<div class="gh" style="margin:12px 0 4px">${tag(l||"Sem lado",l?lc(l):"")}</div>`+a.map(item).join(""):""}).join("")}<div class="mut" style="font-size:12px;margin-top:8px">O aviso continua aparecendo até a entrega ser marcada como Entregue.</div></div>`}
  if(pe.length)h+=`<div class="card al"><b style="color:var(--pk)">📥 Novas famílias a entrar (${pe.length})</b>${pe.map(e=>`<div class="row" style="margin-top:10px;align-items:flex-start"><div class="sp"><b>${esc(e.nome)}</b> ${tag(e.lado,lc(e.lado))}<div class="mut" style="font-size:13px">${esc(e.tablet||"Ilegal a definir")} · Mapa: ${esc(mapName(e.mapa))} · Produto: ${esc(e.produto||"—")} · Reunião in-game: ${esc(fmtDT(e.horario))} · Expira: ${esc(e.cad?fmtDT(new Date(new Date(e.cad).getTime()+ENT_TTL)):"—")}</div></div>${canEnt(e)?`<div style="margin-left:auto;flex:none">${entBtns(e)}</div>`:""}</div>`).join("")}</div>`;
  if(ex.length)h+=`<div class="card al"><b style="color:var(--rd)">⏰ Produtos temporários vencidos (${ex.length})</b><div style="margin-top:8px">${ex.map(t=>`<div class="row"><span class="sp">${esc(t.produto)}</span><span class="mut">${(t.fams||[]).map(i=>esc(F(i)?.nome||"?")).join(", ")}</span>${can("prod_edit")?`<button class="sm pri" data-trm="${esc(t.id)}">Marcar como removido</button>`:""}</div>`).join("")}</div><div class="mut" style="font-size:12px;margin-top:6px">Marque a retirada como concluída na aba Produtos temporários para parar o aviso.</div></div>`;
+ h+=ideiaAviso();
  return h||(showBill()?'<div class="card ok">✅ Tudo em dia: RPs da semana'+' e produtos temporários'+'.</div>':'')};
 
 
@@ -278,7 +279,7 @@ const CFG={
   h:["Nome","Login","Cargo","Lado","O que pode fazer"],
   r:u=>{const c=cargoShow(u),ex=(u.extras||[]).filter(p=>!c.perms.includes(p));return[`<b>${esc(u.nome)}</b>`,esc(u.login)||'<span class="mut">sem login</span>',tag(c.nome,"tk")+(ex.length?`<span class="tag tc" title="${esc(ex.map(p=>(PERMS.find(x=>x[0]===p)||[])[1]||p).join(", "))}">+ extras</span>`:""),tag(u.lado,lc(u.lado)),`<span class="mut">${esc(c.resumo)}</span>`]},sort:(a,b)=>(a.nome||"").localeCompare(b.nome||"")}
 };
-const TABS=[["painel","Painel",()=>me,"📊",""],["rps","Conteúdo criado",()=>can("rps_ver")||can("rps_add"),"🎬","g"],["families","Famílias",()=>can("fam_ver")||can("fam_edit"),"👥","g"],["locais","Mapas",()=>can("loc_ver")||can("loc_edit"),"🗺️","g"],["products","Produtos",()=>can("prod_ver")||can("prod_edit"),"📦","g"],["temp","Produtos temporários",()=>can("prod_ver")||can("prod_edit"),"⏳","g"],["dominas","Dominas",()=>can("dom_ver")||can("dom_edit")||can("rps_ver"),"⚔️","g"],["lados","Lados",()=>can("lados_ver")||can("lados_edit"),"🏴","a"],["servicos","Serviços",()=>can("srv_edit"),"🚓","a"],["relat","Relatórios",()=>can("rel"),"📑","a"],["users","Criadores e acessos",()=>can("usr"),"🔑","a"],["bkp","Backup",()=>can("bkp"),"💾","s"],["audit","Auditoria",()=>can("aud"),"🕵️","s"],["spawns","Spawns",()=>isOwner(),"🎮","o",{ownerOnly:true}]];
+const TABS=[["painel","Painel",()=>me,"📊",""],["rps","Conteúdo criado",()=>can("rps_ver")||can("rps_add"),"🎬","g"],["ideias_rp","Ideia de RP",()=>can("rps_ver")||can("rps_add")||isAdm(),"💡","g"],["families","Famílias",()=>can("fam_ver")||can("fam_edit"),"👥","g"],["locais","Mapas",()=>can("loc_ver")||can("loc_edit"),"🗺️","g"],["products","Produtos",()=>can("prod_ver")||can("prod_edit"),"📦","g"],["temp","Produtos temporários",()=>can("prod_ver")||can("prod_edit"),"⏳","g"],["dominas","Dominas",()=>can("dom_ver")||can("dom_edit")||can("rps_ver"),"⚔️","g"],["lados","Lados",()=>can("lados_ver")||can("lados_edit"),"🏴","a"],["servicos","Serviços",()=>can("srv_edit"),"🚓","a"],["relat","Relatórios",()=>can("rel"),"📑","a"],["users","Criadores e acessos",()=>can("usr"),"🔑","a"],["bkp","Backup",()=>can("bkp"),"💾","s"],["audit","Auditoria",()=>can("aud"),"🕵️","s"],["spawns","Spawns",()=>isOwner(),"🎮","o",{ownerOnly:true}]];
 
 
 const GRP={g:"Geral",a:"Administração",s:"Sistema",o:"Exclusivo do Owner"};
@@ -312,6 +313,7 @@ function openForm(col,id){if(col==="spawns"&&!isOwner())return;if(col==="entrada
  $("#mb").innerHTML=`<h3 style="margin:0">${id?"Editar":"Novo"} · ${c.t}</h3>${c.f.map(f=>fieldHtml(f,f.t==="items"?items(it):it[f.k])).join("")}<div class="err" id="er"></div><div class="row" style="margin-top:14px"><button class="pri" id="sv">Salvar</button><button id="cx">Cancelar</button></div>`;
  $("#md").style.display="flex";$("#cx").onclick=closeM;
  if(col==="lados"&&id)$("#f_nome").readOnly=true;
+ if(col==="users"&&isOwner())$("#er").insertAdjacentHTML("beforebegin",[["liberarBiblioteca","Liberar biblioteca de Ideias de RP"],["liberarMultiRp","Permitir vários RPs reservados"]].map(([k,t])=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ck_${k}" style="width:auto;margin:0"${it[k]?" checked":""}> ${t}</label>`).join(""));
  if(col==="users"){$("#f_cargo").onchange=applyPermx;$("#f_extras").onchange=e=>{if(e.target.matches("input"))e.target.dataset.ex=e.target.checked?"1":"0"};applyPermx()}
  
  $("#sv").onclick=async()=>{const o={};const fi=$("#f_fotos_in");if(fi&&fi.files.length){try{for(const fl of fi.files){const p=crypto.randomUUID()+"."+((fl.name.split(".").pop()||"jpg").toLowerCase());const{error}=await SB.storage.from("fotos").upload(p,fl,{contentType:fl.type});if(error)throw error;curFotos.push(p)}}catch(e){return $("#er").textContent="Falha no upload: "+(e.message||"")}}for(const f of c.f){o[f.k]=readField(f);if(f.r&&!o[f.k]&&f.t!=="pwd")return $("#er").textContent="Preencha: "+f.l}
@@ -331,6 +333,7 @@ function openForm(col,id){if(col==="spawns"&&!isOwner())return;if(col==="entrada
    if(!await save(col,famId,o))return;
    try{await writeMaps(plan.writes)}catch(e){return alert("Família salva, mas o mapa não foi vinculado: "+(e.message||e))}
    closeM();return}
+  if(col==="users")["liberarBiblioteca","liberarMultiRp"].forEach(k=>o[k]=isOwner()?$("#ck_"+k).checked:!!it[k]);
   if(col==="users"){{const key=CARGOS_FIXOS[o.cargo]?o.cargo:"criador",cg=CARGOS_FIXOS[key];if(cg.ownerOnly&&!canPickOwner())return $("#er").textContent="Cargo indisponível";o.cargo=key;o.nivel=cg.nivel;o.extras=(isOwner()?(o.extras||[]):(it.extras||[])).filter(p=>!cg.perms.includes(p));o.perms=[...new Set([...cg.perms,...o.extras])]}o.login=(o.login||"").toLowerCase().trim();if(!o.login){if(funcaoOf({cargo:o.cargo})!=="Auxiliar")return $("#er").textContent="Informe o login (só auxiliares podem ficar sem login)";delete o.senha;if(await save(col,id||crypto.randomUUID(),o))closeM();return}}
   if(col==="users"){o.login=o.login.toLowerCase();const dup=S.users.find(u=>u.login===o.login&&u.id!==id);if(dup||(OWNER_LOGIN&&o.login===OWNER_LOGIN.toLowerCase()&&!isOwner()))return $("#er").textContent="Esse login já existe";
    if(!/^[a-z0-9._-]{2,30}$/.test(o.login))return $("#er").textContent="Login: use só letras minúsculas, números, ponto, hífen ou _";
@@ -381,14 +384,14 @@ const isAdm=()=>!!me&&(me.nivel==="Admin"||isOwner());
 let dl="";const seeAll=()=>can("lados_todos");const dlv=()=>seeAll()?dl:(me&&LADOS.includes(me.lado)?me.lado:"@none");const showBill=()=>seeAll()||(!!me&&LADOS.includes(me.lado));
 const ladoBar=()=>`<div class="row" style="margin-top:12px"><span class="mut">Lado:</span>${["",...LADOS].map(l=>`<button class="sm ${dlv()===l?"on":""}" data-dl="${esc(l)}">${l?esc(l):"Todos"}</button>`).join("")}</div>`;
 const tMine=t=>!dlv()||(t.fams||[]).some(i=>F(i)?.lado===dlv());
-const alertHas=()=>pend().length||pendEnt().length||pendDom().length||(showBill()&&S.temp.some(t=>t.enc!=="Sim"&&tEnd(t)<new Date()&&tMine(t)));
+const alertHas=()=>ideiaAviso()||pend().length||pendEnt().length||pendDom().length||(showBill()&&S.temp.some(t=>t.enc!=="Sim"&&tEnd(t)<new Date()&&tMine(t)));
 const arm=b=>{if(b.dataset.arm==="1")return true;const o=b.textContent;b.dataset.arm="1";b.textContent="Confirmar?";setTimeout(()=>{b.dataset.arm="";b.textContent=o},3000);return false};
 function copyTxt(t,b,done){const ok=()=>{if(b){const o=b.textContent;b.textContent="Copiado!";setTimeout(()=>b.textContent=o,1500)}done&&done(true)};const fb=()=>{const x=document.createElement("textarea");x.value=t;x.style.cssText="position:fixed;opacity:0";document.body.appendChild(x);x.select();let r=false;try{r=document.execCommand("copy")}catch(e){}x.remove();r?ok():done&&done(false)};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}
 function dlTxt(n,t,mime="text/csv"){const u=URL.createObjectURL(new Blob(["\ufeff"+t],{type:mime+";charset=utf-8"})),a=document.createElement("a");a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 
 /* ---------- auditoria ---------- */
-const COLN={families:"Famílias",products:"Produtos",rps:"Conteúdo criado",users:"Usuários",dominas:"Dominas",locais:"Mapas",lados:"Lados",temp:"Produtos temporários",backups:"Backup",cargos:"Cargos",servicos:"Serviços",entradas:"Novas famílias",removidas:"Famílias removidas",spawns:"Spawns",spawncats:"Categorias de Spawns"};
-const labOf=(c,o)=>c==="families"?(o.tablet?o.tablet+" · ":"")+(o.nome||""):c==="rps"?(o.tipo||"")+" "+fmt(o.data)+" "+(o.obs||"").slice(0,40):c==="users"?(o.nome||"")+" ("+(o.login||"")+")":c==="dominas"?"Dominas "+fmt(o.data):c==="temp"?(o.produto||""):(o.nome||"");
+const COLN={families:"Famílias",products:"Produtos",rps:"Conteúdo criado",users:"Usuários",dominas:"Dominas",locais:"Mapas",lados:"Lados",temp:"Produtos temporários",backups:"Backup",cargos:"Cargos",servicos:"Serviços",entradas:"Novas famílias",removidas:"Famílias removidas",spawns:"Spawns",spawncats:"Categorias de Spawns",ideias_rp:"Ideias de RP"};
+const labOf=(c,o)=>c==="ideias_rp"?(o.titulo||""):c==="families"?(o.tablet?o.tablet+" · ":"")+(o.nome||""):c==="rps"?(o.tipo||"")+" "+fmt(o.data)+" "+(o.obs||"").slice(0,40):c==="users"?(o.nome||"")+" ("+(o.login||"")+")":c==="dominas"?"Dominas "+fmt(o.data):c==="temp"?(o.produto||""):(o.nome||"");
 const sh=v=>Array.isArray(v)?(v.map(i=>typeof i==="string"?(F(i)?.nome||U(i)?.nome||i):JSON.stringify(i)).join(", ")||"vazio"):(v&&typeof v==="object"?JSON.stringify(v):String(v??"vazio")).slice(0,60);
 function diff(a,b){const out=[],skip=["id","cad","por","ord","hash","uid","fotos","foto"];Object.keys({...a,...b}).forEach(k=>{if(skip.includes(k))return;if(JSON.stringify(a?.[k]??"")!==JSON.stringify(b?.[k]??""))out.push(k+": "+sh(a?.[k])+" → "+sh(b?.[k]))});if(JSON.stringify(a?.fotos||[])!==JSON.stringify(b?.fotos||[]))out.push("fotos alteradas");return out.join("; ")}
 async function audit(acao,col,o,det,dados,motivo){if(col==="audit"||!db||!me)return;try{const x={quando:new Date().toISOString(),por:me.id,nome:me.nome,acao,col,item:labOf(col,o||{}),det:det||""};if(dados){const{fotos,foto,id,hash,...d}=dados;x.dados=d}if(col==="users"&&o&&cargoKey(o)==="owner")x.oculto=true;if(motivo)x.motivo=motivo;await db.collection("audit").doc(crypto.randomUUID()).set(x)}catch(e){}}
@@ -399,7 +402,7 @@ function audRows(){const q=au.q.toLowerCase(),L=S.audit.filter(audVis).sort((a,b
 function audView(){return`<h2 style="margin:12px 0 0">Auditoria</h2><div class="card"><div class="row"><select id="au" style="width:auto"><option value="">Todas as pessoas</option>${S.users.map(u=>`<option value="${esc(u.id)}"${au.u===u.id?" selected":""}>${esc(u.nome)}</option>`).join("")}</select><select id="ac" style="width:auto"><option value="">Todas as áreas</option>${Object.entries(COLN).filter(([k])=>(k!=="spawns"&&k!=="spawncats")||isOwner()).map(([k,v])=>`<option value="${k}"${au.c===k?" selected":""}>${v}</option>`).join("")}</select><input id="aq" placeholder="Buscar…" value="${esc(au.q)}" style="flex:1;width:auto;min-width:140px"></div><div class="mut" style="font-size:12px;margin-top:8px">Mostra os 300 registros mais recentes. Começa a registrar a partir de agora.</div></div><div class="card tw" id="al">${audRows()}</div>`}
 
 /* ---------- backup ---------- */
-const BKC=["families","products","rps","users","dominas","locais","lados","temp","cargos","servicos","entradas","removidas","spawns","spawncats"];
+const BKC=["families","products","rps","users","dominas","locais","lados","temp","cargos","servicos","entradas","removidas","spawns","spawncats","ideias_rp"];
 const bkHide=(c,x)=>!isOwner()&&c==="users"&&cargoKey(x)==="owner";
 const bkCols=()=>BKC.filter(c=>(c!=="spawns"&&c!=="spawncats")||isOwner());
 function snap(){const d={};bkCols().forEach(c=>d[c]=S[c].filter(x=>!bkHide(c,x)).map(({id,...r})=>({id,data:r})));return{v:1,quando:new Date().toISOString(),dados:d}}
@@ -602,7 +605,78 @@ function openSum(k,id){let h="";
  $("#mb").innerHTML=h+'<div class="row" style="margin-top:16px"><button id="cx">Fechar</button></div>';$("#md").style.display="flex";$("#cx").onclick=closeM}
 let famSub="lista";
 const famBar=()=>can("novas")?`<div class="row" style="margin-top:12px">${[["lista","Famílias"],["novas","Novas famílias"]].map(([k,l])=>`<button class="sm ${famSub===k?"on":""}" data-fsub="${k}">${l}</button>`).join("")}</div>`:"";
-function listView(col){if(col==="families"&&famSub==="novas"&&can("novas"))return famBar()+entView();if(col==="rps")return rpsView();if(col==="entradas")return entView();if(col==="spawns")return spawnView();if(col==="dominas"&&domSub==="vencedores")return domWinView();if(col==="relat")return relView();if(col==="bkp")return bkView();if(col==="audit")return audView();const c=CFG[col],rows=[...S[col]].sort(col==="families"?famSort:col==="locais"?mapSort:c.sort).filter(x=>!gq||rowTxt(col,x).includes(gq.toLowerCase().trim())).filter(x=>col!=="users"||isOwner()||cargoKey(x)!=="owner"),ed=can(c.perm);
+/* ---------- Ideia de RP ---------- */
+const IDCATS=["Carregamento","Sequestro","Invasão","Emboscada","Negociação"],SEMANA=7*864e5;
+const recente=d=>!!d&&Date.now()-Date.parse(d)<SEMANA;
+/* conta também ideias já concluídas (excluídas), pela marca gravada no RP */
+const hasWeeklyIdea=u=>!!u&&(S.ideias_rp.some(i=>i.criadoPor===u.id&&recente(i.criadoEm))||S.rps.some(r=>r.ideiaAutor===u.id&&recente(r.ideiaCriadaEm)));
+const libOk=()=>!!me&&(["owner","admin"].includes(cargoKey(me))||me.liberarBiblioteca===true||hasWeeklyIdea(me));
+const podeRp=()=>can("rps_add")||isAdm();
+const ideiaAviso=()=>me&&cargoKey(me)==="criador"&&!hasWeeklyIdea(me)?'<div class="card al"><b style="color:var(--rd)">💡 Meta semanal pendente</b><div class="mut">Publique pelo menos 1 Ideia de RP a cada 7 dias para liberar a biblioteca.</div></div>':"";
+const ladosTxt=d=>`Famílias (estimativa): ${d.qtdFam||"—"} · Serviços: ${(d.servicos||[]).join(", ")||"nenhum"} · Lados: ${(d.lados||[]).join(", ")||"livre"}`;
+const diaHtml=(d,n)=>`<div style="margin-top:8px"><b>Dia ${n}</b><p style="white-space:pre-wrap;margin:4px 0">${esc(d.desc||"")}</p><div class="mut" style="font-size:12px">${esc(ladosTxt(d))}</div></div>`;
+const checks=(cls,lista,sel)=>`<div style="display:flex;flex-wrap:wrap;gap:10px">${lista.map(([v,t])=>`<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" class="${cls}" value="${esc(v)}" style="width:auto;margin:0"${(sel||[]).includes(v)?" checked":""}>${esc(t)}</label>`).join("")||'<span class="mut">—</span>'}</div>`;
+const marcados=(cls,raiz=document)=>[...raiz.querySelectorAll("."+cls+":checked")].map(i=>i.value);
+
+function ideiaCard(i){const meu=i.reservadoPor===me.id,autor=i.criadoPor===me.id,edita=isAdm()||(autor&&!i.reservadoPor),n=(i.dias||[]).length;
+ const bt=(a,t,c="")=>`<button class="sm ${c}" data-idr="${a}" data-id="${esc(i.id)}">${t}</button>`;
+ return`<div class="card"><div class="row"><b>${esc(i.titulo)}</b>${tag(i.categoria,"tk")}<span class="tag">${n} dia(s)</span><span class="sp"></span>${i.reservadoPor?`<span class="tag t0">Reservado: ${esc(i.reservadoNome||"?")} · Dia ${i.diaAtual}/${n}</span>`:'<span class="tag tc">Livre</span>'}</div>
+ <div class="mut" style="font-size:12px">Por ${esc(i.criadoPorNome||"?")}</div><details class="dt"><summary>Ver roteiro</summary>${(i.dias||[]).map((d,k)=>diaHtml(d,k+1)).join("")}</details>
+ <div class="row" style="margin-top:8px">${!i.reservadoPor&&podeRp()?bt("usar","Utilizar RP","pri"):""}${meu&&podeRp()?bt("concluir",`Concluir Dia ${i.diaAtual}/${n}`,"pri"):""}${i.reservadoPor&&(meu||isAdm())?bt("liberar","Liberar reserva"):""}${edita?bt("editar","Editar")+bt("excluir","Excluir","dng"):""}</div></div>`}
+
+function ideiasView(){const ok=libOk(),ord=[...S.ideias_rp].sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||"")),meus=ord.filter(i=>i.reservadoPor===me.id);
+ return`<div class="row" style="margin-top:12px"><h2 style="margin:0;font-size:18px">Ideia de RP</h2><span class="sp"></span>${podeRp()?'<button class="pri" data-idr="nova">+ Nova Ideia de RP</button>':""}</div>`
+ +(ok?ord.map(ideiaCard).join("")||'<div class="card mut">Nenhuma ideia cadastrada.</div>'
+ :'<div class="card al"><b style="color:var(--rd)">🔒 Biblioteca bloqueada</b><div class="mut">Publique 1 Ideia de RP (meta dos últimos 7 dias) para liberar.</div></div>'+(meus.length?'<h3>Seu RP em andamento</h3>'+meus.map(ideiaCard).join(""):""))}
+
+const abrirModal=h=>{$("#mb").innerHTML=h+'<div class="err" id="er"></div><div class="row" style="margin-top:14px"><button class="pri" id="sv">Salvar</button><button id="cx">Cancelar</button></div>';$("#md").style.display="flex";$("#cx").onclick=closeM};
+async function ideiaDoc(id){const{data,error}=await SB.from("docs").select("data").eq("col","ideias_rp").eq("id",id).maybeSingle();if(error)throw error;return data&&data.data}
+async function ideiaGravar(id,o){if(!await save("ideias_rp",id,o))return false;S.ideias_rp=[...S.ideias_rp.filter(i=>i.id!==id),{id,...o}];return true}
+
+function ideiaForm(id){if(!podeRp())return;const it=S.ideias_rp.find(i=>i.id===id)||{dias:[{}]};let dias=(it.dias||[{}]).map(d=>({...d}));
+ abrirModal(`<h3 style="margin:0">${id?"Editar":"Nova"} · Ideia de RP</h3><label>Título<input id="id_t" value="${esc(it.titulo||"")}"></label><label>Categoria<input id="id_c" list="id_cats" value="${esc(it.categoria||"")}" autocomplete="off"></label><datalist id="id_cats">${[...new Set([...IDCATS,...S.ideias_rp.map(i=>i.categoria).filter(Boolean)])].map(c=>`<option value="${esc(c)}">`).join("")}</datalist><label>Número de dias<input id="id_n" type="number" min="1" max="30" value="${dias.length}"></label><div id="id_dias"></div>`);
+ const ler=()=>[...document.querySelectorAll("#id_dias fieldset")].forEach((f,k)=>dias[k]={desc:f.querySelector("textarea").value.trim(),qtdFam:Number(f.querySelector("input[type=number]").value)||0,servicos:marcados("id_s",f),lados:marcados("id_l",f)});
+ const desenhar=n=>{$("#id_dias").innerHTML=Array.from({length:n},(_,k)=>{const d=dias[k]||{};return`<fieldset><legend>Dia ${k+1}</legend><label>Roteiro<textarea rows="4">${esc(d.desc||"")}</textarea></label><label>Famílias (estimativa)<input type="number" min="0" value="${d.qtdFam||""}"></label><div class="lbl">SERVIÇOS</div>${checks("id_s",SERV.map(x=>[x,x]),d.servicos)}<div class="lbl">LADOS</div>${checks("id_l",LADOS.map(x=>[x,x]),d.lados)}</fieldset>`}).join("")};
+ desenhar(dias.length);$("#id_n").onchange=e=>{ler();const n=Math.min(30,Math.max(1,Math.floor(Number(e.target.value))||1));e.target.value=n;desenhar(n)};
+ $("#sv").onclick=async()=>{ler();const titulo=$("#id_t").value.trim(),categoria=$("#id_c").value.trim(),n=document.querySelectorAll("#id_dias fieldset").length,lista=dias.slice(0,n);
+  if(!titulo||!categoria)return $("#er").textContent="Preencha título e categoria";if(lista.some(d=>!d.desc))return $("#er").textContent="Escreva o roteiro de cada dia";
+  $("#sv").disabled=true;try{const cur=id?await ideiaDoc(id):null;if(id&&!cur)throw new Error("essa ideia não existe mais");if(cur&&cur.diaAtual>n)throw new Error("o RP reservado já está no Dia "+cur.diaAtual);
+   const base=cur||{criadoPor:me.id,criadoPorNome:me.nome,criadoEm:new Date().toISOString()};
+   if(await ideiaGravar(id||crypto.randomUUID(),{...base,titulo,categoria,numDias:n,dias:lista}))return closeM()}catch(e){$("#er").textContent="Não foi possível salvar: "+e.message}$("#sv").disabled=false}}
+
+const rpAberto=()=>!me.liberarMultiRp&&S.ideias_rp.find(i=>i.reservadoPor===me.id);
+function ideiaUsar(id){if(!podeRp()||!libOk())return;const i=S.ideias_rp.find(x=>x.id===id),p=rpAberto();if(!i)return;
+ if(p)return alert(`Você tem um RP pendente: "${p.titulo}" (Dia ${p.diaAtual}/${p.numDias}). Conclua antes de reservar outro.`);
+ abrirModal(`<h3 style="margin:0">Utilizar RP · ${esc(i.titulo)}</h3><div class="lbl">FAMÍLIAS (qualquer lado)</div>${checks("id_f",famOpts2(),[])}`);
+ $("#sv").textContent="Reservar";$("#sv").onclick=async()=>{const fams=marcados("id_f");if(!fams.length)return $("#er").textContent="Escolha pelo menos uma família";$("#sv").disabled=true;
+  try{const cur=await ideiaDoc(id);if(!cur||cur.reservadoPor)throw new Error("essa ideia não está mais livre");if(rpAberto())throw new Error("você já tem um RP pendente");
+   if(await ideiaGravar(id,{...cur,reservadoPor:me.id,reservadoNome:me.nome,diaAtual:1,famsReserva:fams}))return closeM()}catch(e){$("#er").textContent="Não foi possível reservar: "+e.message}$("#sv").disabled=false}}
+
+function ideiaConcluir(id){const i=S.ideias_rp.find(x=>x.id===id);if(!i||i.reservadoPor!==me.id||!podeRp())return;
+ const x=i.diaAtual||1,total=i.dias.length,d=i.dias[x-1]||{};
+ abrirModal(`<h3 style="margin:0">Concluir Dia ${x}/${total} · ${esc(i.titulo)}</h3>${diaHtml(d,x)}<div class="lbl">FAMÍLIAS DO DIA</div>${checks("id_f",famOpts2(),i.famsReserva)}<div class="lbl">AUXILIARES</div>${checks("id_a",auxOpts(),[])}<label>Observações<textarea id="id_o" rows="3"></textarea></label><div id="id_com" hidden><label>Comunicou os serviços/lados envolvidos?<select id="id_ok"><option value="">Não</option><option value="1">Sim</option></select></label></div>`);
+ const precisa=()=>(d.servicos||[]).length>0||[...(d.lados||[]),...marcados("id_f").map(f=>F(f)?.lado).filter(Boolean)].some(l=>l!==me.lado);
+ const rever=()=>{const p=precisa();$("#id_com").hidden=!p;$("#sv").disabled=p&&!$("#id_ok").value};
+ $("#sv").textContent="RP Utilizado";rever();document.querySelectorAll(".id_f").forEach(c=>c.onchange=()=>{$("#id_ok").value="";rever()});$("#id_ok").onchange=rever;
+ $("#sv").onclick=async()=>{if(precisa()&&!$("#id_ok").value)return;const fams=marcados("id_f"),aux=marcados("id_a"),obs=$("#id_o").value.trim();$("#sv").disabled=true;
+  try{const cur=await ideiaDoc(id);if(!cur||cur.reservadoPor!==me.id||(cur.diaAtual||1)!==x)throw new Error("a reserva mudou. Feche e abra de novo");
+   const ls=[...new Set((d.lados||[]).length?d.lados:fams.map(f=>F(f)?.lado).filter(Boolean))],titulo=`${cur.titulo} — Dia ${x}/${total}`;
+   const rp={titulo,data:new Date().toLocaleDateString("sv"),tipo:"RP",lado:ls.length>1?"Ambos":ls[0]||me.lado||"",fams,srv:d.servicos||[],criadores:[me.id],aux,obs:titulo+(obs?"\n"+obs:""),cad:new Date().toISOString(),por:me.id,ideiaAutor:cur.criadoPor||"",ideiaCriadaEm:cur.criadoEm||""};
+   if(!await save("rps","ideia-"+id+"-d"+x,rp)){$("#sv").disabled=false;return}
+   if(x<total)await ideiaGravar(id,{...cur,diaAtual:x+1});else{await db.collection("ideias_rp").doc(id).delete();S.ideias_rp=S.ideias_rp.filter(q=>q.id!==id);audit("excluiu","ideias_rp",cur,"RP concluído")}
+   closeM()}catch(e){$("#er").textContent="Não foi possível concluir: "+e.message;$("#sv").disabled=false}}}
+
+async function ideiaAcao(a,id){const i=S.ideias_rp.find(x=>x.id===id);try{
+ if(a==="nova")return ideiaForm();if(!i)return;
+ if(a==="usar")return ideiaUsar(id);if(a==="concluir")return ideiaConcluir(id);
+ const dono=i.criadoPor===me.id&&!i.reservadoPor;
+ if(a==="editar"&&(isAdm()||dono))return ideiaForm(id);
+ if(a==="liberar"&&(isAdm()||i.reservadoPor===me.id)){const{reservadoPor,reservadoNome,diaAtual,famsReserva,...o}=await ideiaDoc(id)||{};if(o.titulo&&await ideiaGravar(id,o))render()}
+ if(a==="excluir"&&(isAdm()||dono)){await db.collection("ideias_rp").doc(id).delete();S.ideias_rp=S.ideias_rp.filter(q=>q.id!==id);audit("excluiu","ideias_rp",i,"",i);render()}
+}catch(e){alert("Erro: "+(e.message||e))}}
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-idr]");if(!b)return;const a=b.dataset.idr;if((a==="liberar"||a==="excluir")&&!arm(b))return;ideiaAcao(a,b.dataset.id)});
+
+function listView(col){if(col==="ideias_rp")return ideiasView();if(col==="families"&&famSub==="novas"&&can("novas"))return famBar()+entView();if(col==="rps")return rpsView();if(col==="entradas")return entView();if(col==="spawns")return spawnView();if(col==="dominas"&&domSub==="vencedores")return domWinView();if(col==="relat")return relView();if(col==="bkp")return bkView();if(col==="audit")return audView();const c=CFG[col],rows=[...S[col]].sort(col==="families"?famSort:col==="locais"?mapSort:c.sort).filter(x=>!gq||rowTxt(col,x).includes(gq.toLowerCase().trim())).filter(x=>col!=="users"||isOwner()||cargoKey(x)!=="owner"),ed=can(c.perm);
  return`<div class="row" style="margin-top:12px"><h2 style="margin:0;font-size:18px">${c.title||c.t+"s"} <span class="mut">(${rows.length})</span></h2><span class="sp"></span>${col==="families"?famSel():col==="locais"?mapSel():""}${ed?`<button class="pri" data-n="${col}">+ Novo</button>`:""}</div>
  ${col==="families"?famBar()+freeIl():col==="dominas"?domBar():col==="temp"?tempAlert():""}<div class="card tw"><table><tr>${c.h.map(h=>`<th>${h}</th>`).join("")}${ed?"<th></th>":""}</tr>${rows.map(x=>`<tr>${c.r(x).map(v=>`<td>${v}</td>`).join("")}${ed?`<td style="white-space:nowrap"><button class="sm" data-e="${col}|${x.id}">Editar</button> <button class="sm dng" data-d="${col}|${x.id}">Excluir</button></td>`:""}</tr>`).join("")||`<tr><td colspan="9" class="mut">Nada cadastrado ainda.</td></tr>`}</table></div>`}
 
