@@ -630,18 +630,16 @@ const famChips=(cls,sel=[])=>{const fs=S.families.slice().sort((a,b)=>(a.tablet|
  return`<input class="fq" data-t="#fc_${cls}" placeholder="🔍 Pesquisar família…" style="margin-bottom:10px"><div id="fc_${cls}" class="fcols" style="grid-template-columns:repeat(${Math.max(2,cols.length)},minmax(0,1fr))">${cols.map(l=>`<div class="fcol"><div class="fch" style="color:${l?lcol(l):"var(--mut)"}">${esc(l||"Sem lado")}</div>${fs.filter(x=>(LADOS.includes(x.lado)?x.lado:"")===l).map(x=>`<label class="fchip" data-q="${esc(((x.tablet||"")+" "+x.nome).toLowerCase())}" style="--c:${lcol(x.lado)}"><input type="checkbox" class="${cls}" value="${esc(x.id)}"${sel.includes(x.id)?" checked":""}><span>${esc((x.tablet?x.tablet+" · ":"")+x.nome)}</span></label>`).join("")||'<span class="mut" style="font-size:12px">Nenhuma</span>'}</div>`).join("")}</div>`};
 
 function textoValido(t,minWords=2){
- const s=String(t||"").trim(),limpo=s.toLowerCase().normalize("NFD").replace(/[^a-z0-9\s]/g," ");
+ const s=String(t||"").trim(),limpo=s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\s]/g," ");
  const words=limpo.split(/\s+/).filter(Boolean),letras=limpo.replace(/[^a-z]/g,"");
  if(!letras.length)return false;
- if(/(.)\1{4,}/.test(letras))return false;
- if(/[bcdfghjklmnpqrstvwxyz]{6,}|[aeiou]{5,}/.test(letras))return false;
+ if(/(.)\1{5,}/.test(letras))return false;
  const uniq=new Set(letras).size;
- if(letras.length>=12&&uniq<=3)return false;
+ if(letras.length>=15&&uniq<=3)return false;
  if(minWords===1&&letras.length>=3&&/[aeiou]/.test(letras))return true;
  if(letras.length<6||words.length<minWords)return false;
- const pWords=limpo.split(/\s+/).filter(Boolean);
- const reais=pWords.filter(w=>w.length>=3&&/[aeiou]/.test(w)&&!/[bcdfghjklmnpqrstvwxyz]{5,}/.test(w));
- return reais.length>=1;
+ const reais=words.filter(w=>w.length>=3&&/[aeiou]/.test(w)&&!/[bcdfghjklmnpqrstvwxyz]{6,}/.test(w));
+ return reais.length>=Math.min(2,minWords);
 }
 
 function ideiaCard(i){const meu=i.reservadoPor===me.id,edita=isOwner(),n=(i.dias||[]).length;
@@ -659,13 +657,33 @@ const abrirModal=h=>{$("#mb").innerHTML=h+'<div class="err" id="er"></div><div c
 async function ideiaDoc(id){const{data,error}=await SB.from("docs").select("data").eq("col","ideias_rp").eq("id",id).maybeSingle();if(error)throw error;return data&&data.data}
 async function ideiaGravar(id,o){if(!await save("ideias_rp",id,o))return false;S.ideias_rp=[...S.ideias_rp.filter(i=>i.id!==id),{id,...o}];return true}
 
+function palavrasSuspeitas(t){
+ return String(t||"").split(/\s+/).map(w=>w.trim()).filter(Boolean).filter(w=>{
+  const c=w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]/g,"");
+  return c.length>=6&&(/(.)\1{4,}/.test(c)||/[bcdfghjklmnpqrstvwxyz]{6,}/.test(c)||!/[aeiou]/.test(c));
+ });
+}
 function ideiaForm(id){if(!podeRp()||(id&&!isOwner()))return;const it=S.ideias_rp.find(i=>i.id===id)||{dias:[{}]};let dias=(it.dias||[{}]).map(d=>({...d}));
  abrirModal(`<h3 style="margin:0">${id?"Editar":"Nova"} · Ideia de RP</h3><div class="mut" style="font-size:12px">Após publicar, o RP fica público e não pode ser alterado ou excluído (exceto pelo Owner).</div><label>Título<input id="id_t" value="${esc(it.titulo||"")}"></label><label>Categoria<input id="id_c" list="id_cats" value="${esc(it.categoria||"")}" autocomplete="off"></label><datalist id="id_cats">${[...new Set([...IDCATS,...S.ideias_rp.map(i=>i.categoria).filter(Boolean)])].map(c=>`<option value="${esc(c)}">`).join("")}</datalist><label>Número de dias<input id="id_n" type="number" min="1" max="30" value="${dias.length}"></label><div id="id_dias"></div>`);
  const ler=()=>[...document.querySelectorAll("#id_dias fieldset")].forEach((f,k)=>dias[k]={desc:f.querySelector("textarea").value.trim(),qtdFam:Number(f.querySelector("input[type=number]").value)||0,servicos:marcados("id_s",f),lados:marcados("id_l",f)});
  const desenhar=n=>{$("#id_dias").innerHTML=Array.from({length:n},(_,k)=>{const d=dias[k]||{};return`<fieldset><legend>Dia ${k+1}</legend><label>Roteiro<textarea rows="4">${esc(d.desc||"")}</textarea></label><label>Famílias (estimativa)<input type="number" min="0" value="${d.qtdFam||""}"></label><div class="lbl">SERVIÇOS</div>${checks("id_s",SERV.map(x=>[x,x]),d.servicos)}<div class="lbl">LADOS</div>${checks("id_l",LADOS.map(x=>[x,x]),d.lados)}</fieldset>`}).join("")};
  desenhar(dias.length);$("#id_n").onchange=e=>{ler();const n=Math.min(30,Math.max(1,Math.floor(Number(e.target.value))||1));e.target.value=n;desenhar(n)};
- $("#sv").onclick=async()=>{ler();const titulo=$("#id_t").value.trim(),categoria=$("#id_c").value.trim(),n=document.querySelectorAll("#id_dias fieldset").length,lista=dias.slice(0,n);
-  if(!titulo||!categoria)return $("#er").textContent="Preencha título e categoria";if(!textoValido(titulo,2))return $("#er").textContent="Digite um título válido (evite textos aleatórios ou sem sentido)";if(!textoValido(categoria,1))return $("#er").textContent="Digite uma categoria válida";if(lista.some(d=>!d.desc))return $("#er").textContent="Escreva o roteiro de cada dia";if(lista.some(d=>!textoValido(d.desc,3)))return $("#er").textContent="Escreva um roteiro coerente em cada dia (evite textos aleatórios ou sem sentido)";
+ $("#sv").onclick=async()=>{ler();
+  ["#id_t","#id_c",...document.querySelectorAll("#id_dias textarea")].forEach(x=>{const el=typeof x==="string"?$(x):x;if(el)el.style.borderColor=""});
+  const marcar=(el,msg)=>{if(el){el.style.borderColor="var(--rd)";el.focus()}$("#er").innerHTML=msg};
+  const titulo=$("#id_t").value.trim(),categoria=$("#id_c").value.trim(),n=document.querySelectorAll("#id_dias fieldset").length,lista=dias.slice(0,n);
+  if(!titulo)return marcar($("#id_t"),"Preencha o <b>Título</b> da ideia de RP.");
+  if(!textoValido(titulo,2))return marcar($("#id_t"),"Corrija o campo <b>Título</b>: escreva pelo menos 2 palavras válidas.");
+  if(!categoria)return marcar($("#id_c"),"Preencha a <b>Categoria</b>.");
+  if(!textoValido(categoria,1))return marcar($("#id_c"),"Corrija o campo <b>Categoria</b>: informe uma categoria válida.");
+  const tas=[...document.querySelectorAll("#id_dias textarea")];
+  for(let k=0;k<lista.length;k++){
+   const d=lista[k],ta=tas[k];
+   if(!d.desc)return marcar(ta,`Preencha o <b>Roteiro do Dia ${k+1}</b>.`);
+   const susp=palavrasSuspeitas(d.desc);
+   if(susp.length)return marcar(ta,`Trecho sem sentido identificado no <b>Roteiro do Dia ${k+1}</b>: <span class="tag t0">${esc(susp.slice(0,3).join(", "))}</span>. Corrija para publicar.`);
+   if(!textoValido(d.desc,3))return marcar(ta,`Corrija o <b>Roteiro do Dia ${k+1}</b>: escreva uma descrição coerente com pelo menos 3 palavras.`);
+  }
   $("#sv").disabled=true;try{const cur=id?await ideiaDoc(id):null;if(id&&!cur)throw new Error("essa ideia não existe mais");if(cur&&cur.diaAtual>n)throw new Error("o RP reservado já está no Dia "+cur.diaAtual);
    const base=cur||{criadoPor:me.id,criadoPorNome:me.nome,criadoEm:new Date().toISOString()};
    if(await ideiaGravar(id||crypto.randomUUID(),{...base,titulo,categoria,numDias:n,dias:lista}))return closeM()}catch(e){$("#er").textContent="Não foi possível salvar: "+e.message}$("#sv").disabled=false}}
