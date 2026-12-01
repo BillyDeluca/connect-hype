@@ -736,8 +736,7 @@ function ideiaConcluir(id){const i=S.ideias_rp.find(x=>x.id===id);if(!i||i.reser
  $("#sv").onclick=async()=>{if(precisa()&&!$("#id_ok").value)return;const fams=marcados("id_f"),aux=marcados("id_a"),obs=$("#id_o").value.trim();$("#sv").disabled=true;
   try{const cur=await ideiaDoc(id);if(!cur||cur.reservadoPor!==me.id||(cur.diaAtual||1)!==x)throw new Error("a reserva mudou. Feche e abra de novo");
    const ls=[...new Set((d.lados||[]).length?d.lados:fams.map(f=>F(f)?.lado).filter(Boolean))],titulo=`${cur.titulo} — Dia ${x}/${total}`;
-   const rp={titulo,data:new Date().toLocaleDateString("sv"),tipo:"RP",lado:ls.length>1?"Ambos":ls[0]||me.lado||"",fams,srv:d.servicos||[],criadores:[me.id],aux,obs:titulo+(obs?"
-"+obs:""),cad:new Date().toISOString(),por:me.id,ideiaAutor:cur.criadoPor||"",ideiaCriadaEm:cur.criadoEm||""};
+   const rp={titulo,data:new Date().toLocaleDateString("sv"),tipo:"RP",lado:ls.length>1?"Ambos":ls[0]||me.lado||"",fams,srv:d.servicos||[],criadores:[me.id],aux,obs:titulo+(obs?"\\n"+obs:""),cad:new Date().toISOString(),por:me.id,ideiaAutor:cur.criadoPor||"",ideiaCriadaEm:cur.criadoEm||""};
    if(!await save("rps","ideia-"+id+"-d"+x,rp)){$("#sv").disabled=false;return}
    if(x<total)await ideiaGravar(id,{...cur,diaAtual:x+1});else{await db.collection("ideias_rp").doc(id).delete();S.ideias_rp=S.ideias_rp.filter(q=>q.id!==id);audit("excluiu","ideias_rp",cur,"RP concluído")}
    closeM()}catch(e){$("#er").textContent="Não foi possível concluir: "+e.message;$("#sv").disabled=false}}}
