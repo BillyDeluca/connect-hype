@@ -125,7 +125,6 @@ html,body{background:#fff!important;color:#111;min-height:0}body::before,body::a
 .prr{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;align-items:center}.prr select,.prr input{width:auto}.prr .prn{flex:1 1 200px;min-width:160px;width:auto}.prr .prt,.prr .prv{width:120px}.prr .prx{width:180px}.prr .prd{width:100px}.prh{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}@media(max-width:700px){.prh{display:none}}
 .alwin{border-color:var(--gr)}
 #mb .fcols{max-height:46vh;overflow-y:auto;padding-right:4px}
-.rp-multi{border-color:var(--pk)!important;box-shadow:0 0 28px #ff1fa826,inset 3px 0 0 var(--pk)}
 </style>
 </head>
 <body>
@@ -141,7 +140,7 @@ const LEG={rps_edit:"rps_add",fam:"fam_ver",prod:"prod_ver",loc:"loc_ver",dom:"d
 const CRI_PERMS=["rps_ver","rps_add","fam_ver","loc_ver","prod_ver","dom_ver"];
 const PRESET={Admin:PERMS.map(p=>p[0])};
 const $=s=>document.querySelector(s);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&","<":"<",">":">",'"':""","'":"'"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=d=>d?d.split("-").reverse().join("/"):"";
 const today=new Date().toLocaleDateString("sv");
 let db=null,me=null,shown=0,tab="painel",S={families:[],products:[],rps:[],users:[],dominas:[],locais:[],lados:[],temp:[],audit:[],backups:[],cargos:[],servicos:[],entradas:[],removidas:[],spawns:[],spawncats:[],ideias_rp:[]},got={},per={a:today.slice(0,8)+"01",b:today},sid="";
@@ -450,7 +449,7 @@ function repSecs(){const a=rp.a,b=rp.b,L=rp.l,dt=t=>t&&t.slice(0,10)>=a&&t.slice
 
  const cr={};const bump=(i,k)=>{cr[i]=cr[i]||{RP:0,Evento:0,"Reunião":0,aux:0};cr[i][k]++};
  rs.forEach(r=>{(r.criadores||(r.criador?[r.criador]:[])).forEach(i=>bump(i,r.tipo));(r.aux||[]).forEach(i=>bump(i,"aux"))});
- R.criador={t:"Por criador",h:["Criador","RPs","Eventos","Reuniões","Como auxiliar"],rows:Object.entries(cr).sort((x,y)=>(y[1].RP+y[1].Evento+y[1]["Reunião"])-(x[1].RP+y[1].Evento+x[1]["Reunião"])).map(([i,v])=>[un(i),v.RP,v.Evento,v["Reunião"],v.aux])};
+ R.criador={t:"Por criador",h:["Criador","RPs","Eventos","Reuniões","Como auxiliar"],rows:Object.entries(cr).sort((x,y)=>(y[1].RP+y[1].Evento+y[1]["Reunião"])-(x[1].RP+x[1].Evento+x[1]["Reunião"])).map(([i,v])=>[un(i),v.RP,v.Evento,v["Reunião"],v.aux])};
  R.conteudo={t:"Conteúdo criado",w:["10%","8%","9%","11%","10%","11%","10%","10%","9%","12%"],h:["Data","Tipo","Lado","Criadores","Auxiliares","Famílias","Ausentes","Não quiseram","Serviços","Descrição"],rows:[...rs].sort((x,y)=>(y.data||"").localeCompare(x.data||"")).map(r=>[fmt(r.data),r.tipo,r.lado||"—",(r.criadores||[r.criador]).filter(Boolean).map(un).join(", "),(r.aux||[]).map(un).join(", "),(r.fams||[]).map(fn).join(", "),(r.ausentes||[]).map(fn).join(", "),(r.recusou||[]).map(fn).join(", "),(r.srv||[]).join(", "),(r.obs||"").slice(0,200)])};
  const byF=m=>fs.filter(f=>m[f.id]).sort((x,y)=>m[y.id]-m[x.id]).map(f=>[f.tablet||"—",f.nome,f.lado||"—",m[f.id]]);
  R.presentes={t:"Famílias presentes",h:["Ilegal","Família","Lado","Participações"],rows:byF(pre)};
@@ -787,7 +786,7 @@ function render(){const a=$("#app");
  if(me&&me.id&&!U(me.id)){me=null;return login(a)} me=U(me.id)||me;
  const vis=TABS.filter(t=>t[5]&&t[5].ownerOnly?isOwner():t[2]());if(!vis.find(t=>t[0]===tab))tab="painel";
  const body=tab==="painel"?dash():listView(tab);
- a.innerHTML=`<div class="app"><aside><div class="brand"><span class="hex">CH</span>${LOGO}</div><nav>${navHtml(vis)}</nav><div class="me"><span class="lb">${esc(me.nome)}</span><button class="sm" id="out" title="Sair">Sair</button></div></aside><main><div class="page">${topbar()}<div id="lv">${body}</div></div></main></div>`;
+ a.innerHTML=`<div class="app"><aside class="${isOwner()?"is-owner":""}"><div class="brand"><span class="hex">CH</span>${LOGO}</div><nav>${navHtml(vis)}</nav><div class="me"><span class="lb">${esc(me.nome)}</span><button class="sm" id="out" title="Sair">Sair</button></div></aside><main><div class="page">${topbar()}<div id="lv">${body}</div></div></main></div>`;
  $("#out").onclick=()=>{sair()};
  const rb=$("#rel");if(rb)rb.onclick=()=>{tab="relat";render()};const pa=$("#pa");if(pa){pa.onchange=()=>{per.a=pa.value||per.a;render()};$("#pb").onchange=e=>{per.b=e.target.value||per.b;render()}}
  if(!shown){shown=1;if(alertHas()){showAlertModal()}}}
