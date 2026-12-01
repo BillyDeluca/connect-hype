@@ -122,6 +122,7 @@ html,body{background:#fff!important;color:#111;min-height:0}body::before,body::a
 .rper{display:none}.rtb{font-size:10px}.rtb th{font-size:8px;letter-spacing:0;text-transform:none}.rtb th,.rtb td{padding:5px 4px}.sbr2{border-bottom-color:#d8d8de;gap:6px}.tag,.rtag{background:transparent!important;color:#111!important;border-color:#bbb!important}.rprod{color:#111}}
 .prr{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;align-items:center}.prr select,.prr input{width:auto}.prr .prn{flex:1 1 200px;min-width:160px;width:auto}.prr .prt,.prr .prv{width:120px}.prr .prx{width:180px}.prr .prd{width:100px}.prh{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}@media(max-width:700px){.prh{display:none}}
 .alwin{border-color:var(--gr)}
+#mb .fcols{max-height:46vh;overflow-y:auto;padding-right:4px}
 </style>
 </head>
 <body>
@@ -261,7 +262,7 @@ const CFG={
  temp:{t:"Produto temporário",title:"Produtos temporários",perm:"prod_edit",f:[{k:"produto",l:"Produto (escolha ou digite)",t:"combo",o:()=>S.products.map(p=>p.nome),r:1},{k:"fams",l:"Famílias com o produto",t:"fchips"},{k:"inicio",l:"Data de início",t:"date",r:1},{k:"dias",l:"Duração em dias (qualquer quantidade; padrão 7)",t:"num"},{k:"enc",l:"Retirada concluída? (Sim para parar o aviso)",t:"sel",o:["Não","Sim"]},{k:"obs",l:"Observações",t:"area"}],
   h:["Produto","Famílias","Início","Fim","Situação"],
   r:t=>[`<b>${esc(t.produto)}</b>`,(t.fams||[]).map(i=>tag(F(i)?.nome||"?")).join("")||"—",fmt(t.inicio),fmt(tEnd(t).toLocaleDateString("sv")),t.enc==="Sim"?tag("Retirada concluída"):tEnd(t)<new Date()?tag("Vencido","t0")+(can("prod_edit")?` <button class="sm pri" data-trm="${esc(t.id)}">Marcar como removido</button>`:""):tag("Faltam "+tLeft(t)+" dia(s)","tc")],sort:(a,b)=>(b.inicio||"").localeCompare(a.inicio||"")},
- lados:{t:"Lado",title:"Lados",perm:"lados_edit",f:[{k:"nome",l:"Nome do lado (não dá para renomear depois)",r:1},{k:"cor",l:"Cor que representa o lado",t:"color"},{k:"resp",l:"Responsável"},{k:"telefone",l:"Telefone"},{k:"obs",l:"Observações",t:"area"}],
+ lados:{t:"Lado",title:"Lados",perm:"lados_edit",f:[{k:"nome",l:"Nome do lado (só o Owner pode renomear)",r:1},{k:"cor",l:"Cor que representa o lado",t:"color"},{k:"resp",l:"Responsável"},{k:"telefone",l:"Telefone"},{k:"obs",l:"Observações",t:"area"}],
   h:["Lado","Responsável","Telefone","Famílias","RPs / usos no conteúdo"],
   r:x=>[`<span class="dot" style="background:${esc(x.cor||lcol(x.nome))}"></span> <b>${esc(x.nome)}</b>`,esc(x.resp)||"—",esc(x.telefone||x.tel||x.contato)||"—",x.tipo==="Serviço"?"—":S.families.filter(f=>f.lado===x.nome).length,x.tipo==="Serviço"?S.rps.filter(r=>(r.srv||[]).includes(x.nome)).length:S.rps.filter(r=>r.lado===x.nome).length],sort:(a,b)=>(a.ord||0)-(b.ord||0)},
  entradas:{t:"Pré-cadastro",title:"Novas famílias",perm:"fam_edit",f:[{k:"nome",l:"Família",r:1},{k:"lado",l:"Lado do crime",t:"sel",o:LADOS},{k:"lider",l:"Nome do líder"},{k:"idl",l:"ID do líder"},{k:"tablet",l:"Ilegal que irá entrar",t:"sel",o:slotEntOpts},{k:"mapa",l:"Mapa",t:"sel",o:mapEntOpts},{k:"produto",l:"Produto",t:"sel",o:()=>S.products.map(p=>p.nome)},{k:"horario",l:"Horário da reunião in-game",t:"dtl"}]},
@@ -312,7 +313,7 @@ function readField(f){const e=$("#f_"+f.k);if(f.t==="color"||f.t==="combo"||f.t=
 function openForm(col,id){if(col==="spawns"&&!isOwner())return;if(col==="entradas"&&!(can("novas")&&can("fam_edit")))return;const c=CFG[col];let it=S[col].find(x=>x.id===id)||{};if(col==="rps"&&!it.criadores&&it.criador)it={...it,criadores:[it.criador]};if(col==="temp"&&!id)it={dias:7,inicio:today,enc:"Não"};if(col==="users")it={...it,cargo:cargoKey(it)};if(col==="families"&&id)it={...it,mapa:it.mapa||((S.locais.find(m=>m.fam===id)||{}).id||"")};if(col==="locais"&&id){it={...it,fam:it.fam||((S.families.find(f=>f.mapa===id)||{}).id||"")};it={...it,tablet:it.tablet||F(it.fam)?.tablet||""}}if(col==="lados"||col==="servicos")it={...it,telefone:it.telefone||it.tel||it.contato||""};if(col==="dominas"&&!id)it={data:today,min:30};if(col==="rps"&&!id)it={data:today,tipo:"RP",criadores:funcaoOf(me)==="Criador"?[me.id]:[],aux:funcaoOf(me)==="Auxiliar"?[me.id]:[],lado:LADOS.includes(me.lado)?me.lado:""};curFotos=[...(it.fotos||[])];editId=id||"";
  $("#mb").innerHTML=`<h3 style="margin:0">${id?"Editar":"Novo"} · ${c.t}</h3>${c.f.map(f=>fieldHtml(f,f.t==="items"?items(it):it[f.k])).join("")}<div class="err" id="er"></div><div class="row" style="margin-top:14px"><button class="pri" id="sv">Salvar</button><button id="cx">Cancelar</button></div>`;
  $("#md").style.display="flex";$("#cx").onclick=closeM;
- if(col==="lados"&&id)$("#f_nome").readOnly=true;
+ if(col==="lados"&&id&&!isOwner())$("#f_nome").readOnly=true;
  if(col==="users"&&isOwner())$("#er").insertAdjacentHTML("beforebegin",[["liberarBiblioteca","Liberar biblioteca de Ideias de RP"],["liberarMultiRp","Permitir vários RPs reservados"]].map(([k,t])=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ck_${k}" style="width:auto;margin:0"${it[k]?" checked":""}> ${t}</label>`).join(""));
  if(col==="users"){$("#f_cargo").onchange=applyPermx;$("#f_extras").onchange=e=>{if(e.target.matches("input"))e.target.dataset.ex=e.target.checked?"1":"0"};applyPermx()}
  
@@ -322,7 +323,10 @@ function openForm(col,id){if(col==="spawns"&&!isOwner())return;if(col==="entrada
    if(!await save(col,mapId,o))return;
    try{if(antes&&antes.id!==o.fam&&antes.mapa===mapId)await patchDoc("families",antes.id,{mapa:"",local:""});if(fm&&(!fm.mapa||fm.mapa===mapId))await patchDoc("families",fm.id,{mapa:mapId,local:o.nome})}catch(e){alert("Mapa salvo, mas a família não foi atualizada: "+(e.message||e))}
    closeM();return}
-  if(col==="lados"){o.ord=it.ord||Date.now();if(it.tipo)o.tipo=it.tipo}
+  if(col==="lados"){o.ord=it.ord||Date.now();if(it.tipo)o.tipo=it.tipo;
+   if(id&&it.nome&&o.nome!==it.nome){if(!isOwner())return $("#er").textContent="Só o Owner pode renomear";
+    if(S.lados.some(x=>x.id!==id&&(x.nome||"").toLowerCase()===o.nome.toLowerCase()))return $("#er").textContent="Já existe um lado com esse nome";
+    if(!await save(col,id,o))return;try{await renameLado(it.nome,o.nome)}catch(e){alert("Lado renomeado, mas falhou ao atualizar registros antigos: "+(e.message||e))}closeM();return}}
   if(col==="temp"&&!(Number(o.dias)>0))return $("#er").textContent="Informe a quantidade de dias (mínimo 1)";
   if(col==="temp"){if(it.domId){o.domId=it.domId;o.auto=true}o.fim=tEnd(o).toLocaleDateString("sv")}
   if(!id){o.cad=new Date().toISOString();o.por=me.id}else if(it.cad){o.cad=it.cad;o.por=it.por}
@@ -450,7 +454,7 @@ function repSecs(){const a=rp.a,b=rp.b,L=rp.l,dt=t=>t&&t.slice(0,10)>=a&&t.slice
  R.presentes={t:"Famílias presentes",h:["Ilegal","Família","Lado","Participações"],rows:byF(pre)};
  R.ausentes={t:"Famílias ausentes",h:["Ilegal","Família","Lado","Ausências"],rows:byF(aus)};
  R.recusaram={t:"Não quiseram participar",h:["Ilegal","Família","Lado","Recusas"],rows:byF(rec)};
- R.sem={t:"Sem participação em RP",h:["Ilegal","Família","Lado","Modelo"],rows:fs.filter(f=>!pre[f.id]).map(f=>[f.tablet||"—",f.nome,f.lado||"—",f.modelo||"—"])};
+ R.sem={t:"Sem participação em RP",h:["Ilegal","Família","Lado","Modelo"],rows:fs.filter(f=>!cnt(rs.filter(r=>r.tipo==="RP").flatMap(r=>r.fams||[]))[f.id]).map(f=>[f.tablet||"—",f.nome,f.lado||"—",f.modelo||"—"])};
  const su=cnt(rs.flatMap(r=>r.srv||[]));R.servicos={t:"Serviços usados",h:["Serviço","Usos"],rows:SERV.map(k=>[k,su[k]||0])};
  R.temp={t:"Produtos temporários",w:["24%","34%","14%","14%","14%"],h:["Produto","Famílias","Início","Fim","Situação"],rows:S.temp.filter(t=>t.inicio>=a&&t.inicio<=b&&(!L||(t.fams||[]).some(i=>F(i)?.lado===L))).map(t=>[prodCell(t.produto),{html:(t.fams||[]).map(i=>`<span class="rtag">${esc(fn(i))}</span>`).join(" ")||"—",txt:(t.fams||[]).map(fn).join(", ")},fmt(t.inicio),fmt(tEnd(t).toLocaleDateString("sv")),t.enc==="Sim"?"Retirada concluída":tEnd(t)<new Date()?"Vencido":"Faltam "+tLeft(t)+" dia(s)"])};
  R.dominas={t:"Dominas",h:["Data","Família","Lado","Membros","Atingiu o mínimo","Entrega do contingente"],rows:S.dominas.filter(d=>d.data>=a&&d.data<=b).flatMap(d=>(d.fams||[]).filter(x=>!L||F(x.f)?.lado===L).map(x=>[fmt(d.data),fn(x.f),F(x.f)?.lado||"—",x.m,x.m>=(Number(d.min)||30)?"Sim":"Não",x.m<(Number(d.min)||30)?"—":(f0=>entOk(f0)?"Concluída":f0&&f0.status==="nao_entregue"?"Não entregue: "+(f0.motivo||"sem motivo"):"Pendente")((d.ent||{})[x.f])]))};
@@ -497,6 +501,12 @@ function planMaps(famId,tablet,lado,chosen,oldMap,oldTablet){const livre=m=>!m.f
  const writes=[];S.locais.forEach(m=>{if(m.id===mid||pre.includes(m))writes.push([m.id,{fam:famId,lado:lado||"",tablet:m.tablet||tablet||""}]);else if(m.fam===famId&&(m.id===oldMap||(m.tablet&&m.tablet!==tablet)))writes.push([m.id,{fam:"",lado:"",tablet:m.tablet||""}])});
  return{mid,nome:(S.locais.find(m=>m.id===mid)||{}).nome||"",writes}}
 async function writeMaps(w){for(const[id,chg]of w)await patchDoc("locais",id,chg)}
+async function renameLado(a,b){const ch=async(c,fn)=>{for(const x of S[c]){const n=fn(x);if(n)await patchDoc(c,x.id,n)}};
+ for(const c of["families","locais","users","entradas","removidas"])await ch(c,x=>x.lado===a?{lado:b}:null);
+ await ch("rps",x=>{const n={};if(x.lado===a)n.lado=b;if((x.srv||[]).includes(a))n.srv=x.srv.map(s=>s===a?b:s);return Object.keys(n).length?n:null});
+ await ch("ideias_rp",x=>(x.dias||[]).some(d=>(d.lados||[]).includes(a)||(d.servicos||[]).includes(a))?{dias:x.dias.map(d=>({...d,lados:(d.lados||[]).map(l=>l===a?b:l),servicos:(d.servicos||[]).map(l=>l===a?b:l)}))}:null);
+ await ch("servicos",x=>x.nome===a?{nome:b}:null);
+ if(rq.l===a)rq.l=b;if(dl===a)dl=b}
 async function arquivarFamilia(f,m){const maps=S.locais.filter(x=>x.fam===f.id),mp=maps[0]||S.locais.find(x=>x.id===f.mapa&&!x.fam),agora=new Date().toISOString();
  await db.collection("removidas").doc("fam-"+f.id).set({nome:f.nome||"",tablet:f.tablet||"",lado:f.lado||"",lider:f.lider||"",idl:f.idl||"",p1:f.p1||"",p2:f.p2||"",mapa:(mp||{}).id||f.mapa||"",mapaNome:(mp||{}).nome||f.local||"",local:f.local||"",cad:f.cad||"",cadOriginal:f.cad||"",origem:"exclusao",motivo:m,removidoEm:agora,dataRemocao:agora,por:me.id,porNome:me.nome});
  for(const x of maps)await patchDoc("locais",x.id,{fam:"",lado:"",tablet:x.tablet||f.tablet||""})}
@@ -617,6 +627,8 @@ const ladosTxt=d=>`Famílias (estimativa): ${d.qtdFam||"—"} · Serviços: ${(d
 const diaHtml=(d,n)=>`<div style="margin-top:8px"><b>Dia ${n}</b><p style="white-space:pre-wrap;margin:4px 0">${esc(d.desc||"")}</p><div class="mut" style="font-size:12px">${esc(ladosTxt(d))}</div></div>`;
 const checks=(cls,lista,sel)=>`<div style="display:flex;flex-wrap:wrap;gap:10px">${lista.map(([v,t])=>`<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" class="${cls}" value="${esc(v)}" style="width:auto;margin:0"${(sel||[]).includes(v)?" checked":""}>${esc(t)}</label>`).join("")||'<span class="mut">—</span>'}</div>`;
 const marcados=(cls,raiz=document)=>[...raiz.querySelectorAll("."+cls+":checked")].map(i=>i.value);
+const famChips=(cls,sel=[])=>{const fs=S.families.slice().sort((a,b)=>(a.tablet||"zzz").localeCompare(b.tablet||"zzz")),cols=[...LADOS,...(fs.some(x=>!LADOS.includes(x.lado))?[""]:[])];
+ return`<input class="fq" data-t="#fc_${cls}" placeholder="🔍 Pesquisar família…" style="margin-bottom:10px"><div id="fc_${cls}" class="fcols" style="grid-template-columns:repeat(${Math.max(2,cols.length)},minmax(0,1fr))">${cols.map(l=>`<div class="fcol"><div class="fch" style="color:${l?lcol(l):"var(--mut)"}">${esc(l||"Sem lado")}</div>${fs.filter(x=>(LADOS.includes(x.lado)?x.lado:"")===l).map(x=>`<label class="fchip" data-q="${esc(((x.tablet||"")+" "+x.nome).toLowerCase())}" style="--c:${lcol(x.lado)}"><input type="checkbox" class="${cls}" value="${esc(x.id)}"${sel.includes(x.id)?" checked":""}><span>${esc((x.tablet?x.tablet+" · ":"")+x.nome)}</span></label>`).join("")||'<span class="mut" style="font-size:12px">Nenhuma</span>'}</div>`).join("")}</div>`};
 
 function ideiaCard(i){const meu=i.reservadoPor===me.id,autor=i.criadoPor===me.id,edita=isAdm()||(autor&&!i.reservadoPor),n=(i.dias||[]).length;
  const bt=(a,t,c="")=>`<button class="sm ${c}" data-idr="${a}" data-id="${esc(i.id)}">${t}</button>`;
@@ -647,14 +659,17 @@ function ideiaForm(id){if(!podeRp())return;const it=S.ideias_rp.find(i=>i.id===i
 const rpAberto=()=>!me.liberarMultiRp&&S.ideias_rp.find(i=>i.reservadoPor===me.id);
 function ideiaUsar(id){if(!podeRp()||!libOk())return;const i=S.ideias_rp.find(x=>x.id===id),p=rpAberto();if(!i)return;
  if(p)return alert(`Você tem um RP pendente: "${p.titulo}" (Dia ${p.diaAtual}/${p.numDias}). Conclua antes de reservar outro.`);
- abrirModal(`<h3 style="margin:0">Utilizar RP · ${esc(i.titulo)}</h3><div class="lbl">FAMÍLIAS (qualquer lado)</div>${checks("id_f",famOpts2(),[])}`);
- $("#sv").textContent="Reservar";$("#sv").onclick=async()=>{const fams=marcados("id_f");if(!fams.length)return $("#er").textContent="Escolha pelo menos uma família";$("#sv").disabled=true;
+ abrirModal(`<h3 style="margin:0">Utilizar RP · ${esc(i.titulo)}</h3><div class="lbl">FAMÍLIAS (qualquer lado)</div>${famChips("id_f",[])}<div id="id_com" hidden><label>Você comunicou o setor responsável (outro lado ou serviço) sobre este RP?<select id="id_ok"><option value="">Não</option><option value="1">Sim, já comunicado</option></select></label></div>`);
+ const precisa=()=>(i.dias||[]).some(d=>(d.servicos||[]).length>0||(d.lados||[]).some(l=>l!==me.lado))||marcados("id_f").map(f=>F(f)?.lado).filter(Boolean).some(l=>l!==me.lado);
+ const rever=()=>{const n=precisa();$("#id_com").hidden=!n;$("#sv").disabled=n&&!$("#id_ok").value};
+ $("#sv").textContent="Reservar";rever();document.querySelectorAll(".id_f").forEach(c=>c.onchange=()=>{$("#id_ok").value="";rever()});$("#id_ok").onchange=rever;
+ $("#sv").onclick=async()=>{const fams=marcados("id_f");if(!fams.length)return $("#er").textContent="Escolha pelo menos uma família";if(precisa()&&!$("#id_ok").value)return $("#er").textContent="Confirme que comunicou o setor responsável";$("#sv").disabled=true;
   try{const cur=await ideiaDoc(id);if(!cur||cur.reservadoPor)throw new Error("essa ideia não está mais livre");if(rpAberto())throw new Error("você já tem um RP pendente");
    if(await ideiaGravar(id,{...cur,reservadoPor:me.id,reservadoNome:me.nome,diaAtual:1,famsReserva:fams}))return closeM()}catch(e){$("#er").textContent="Não foi possível reservar: "+e.message}$("#sv").disabled=false}}
 
 function ideiaConcluir(id){const i=S.ideias_rp.find(x=>x.id===id);if(!i||i.reservadoPor!==me.id||!podeRp())return;
  const x=i.diaAtual||1,total=i.dias.length,d=i.dias[x-1]||{};
- abrirModal(`<h3 style="margin:0">Concluir Dia ${x}/${total} · ${esc(i.titulo)}</h3>${diaHtml(d,x)}<div class="lbl">FAMÍLIAS DO DIA</div>${checks("id_f",famOpts2(),i.famsReserva)}<div class="lbl">AUXILIARES</div>${checks("id_a",auxOpts(),[])}<label>Observações<textarea id="id_o" rows="3"></textarea></label><div id="id_com" hidden><label>Comunicou os serviços/lados envolvidos?<select id="id_ok"><option value="">Não</option><option value="1">Sim</option></select></label></div>`);
+ abrirModal(`<h3 style="margin:0">Concluir Dia ${x}/${total} · ${esc(i.titulo)}</h3>${diaHtml(d,x)}<div class="lbl">FAMÍLIAS DO DIA</div>${famChips("id_f",i.famsReserva||[])}<div class="lbl">AUXILIARES</div>${checks("id_a",auxOpts(),[])}<label>Observações<textarea id="id_o" rows="3"></textarea></label><div id="id_com" hidden><label>Comunicou os serviços/lados envolvidos?<select id="id_ok"><option value="">Não</option><option value="1">Sim</option></select></label></div>`);
  const precisa=()=>(d.servicos||[]).length>0||[...(d.lados||[]),...marcados("id_f").map(f=>F(f)?.lado).filter(Boolean)].some(l=>l!==me.lado);
  const rever=()=>{const p=precisa();$("#id_com").hidden=!p;$("#sv").disabled=p&&!$("#id_ok").value};
  $("#sv").textContent="RP Utilizado";rever();document.querySelectorAll(".id_f").forEach(c=>c.onchange=()=>{$("#id_ok").value="";rever()});$("#id_ok").onchange=rever;
