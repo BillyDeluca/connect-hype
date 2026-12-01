@@ -38,8 +38,9 @@ fieldset{border:1px solid var(--bd);border-radius:8px;margin:10px 0 0;padding:6p
 .app{display:flex}
 aside{position:fixed;inset:0 auto 0 0;width:254px;background:var(--card);border-right:1px solid var(--bd);display:flex;flex-direction:column;overflow:hidden;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px);z-index:3}
 .brand{font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:16px;padding:2px 6px 8px;flex:none}.brand b{color:var(--pk)}
-aside nav{display:flex;flex-direction:column;gap:4px;overflow:hidden;flex:1 1 auto;min-height:0;padding:2px 0}
-aside nav button{display:flex;align-items:center;gap:9px;text-align:left;border:1px solid #35273b;background:#17131e;padding:0 11px;border-radius:11px;color:var(--mut);font-size:13.5px;font-weight:500;line-height:1.15;flex:1 1 0;min-height:24px;width:100%;min-width:0;transition:.15s}
+aside nav{display:flex;flex-direction:column;gap:3px;overflow:hidden;flex:1 1 auto;min-height:0;padding:2px 0}
+aside nav button{display:flex;align-items:center;gap:9px;text-align:left;border:1px solid #35273b;background:#17131e;padding:6px 11px;border-radius:11px;color:var(--mut);font-size:13px;font-weight:500;line-height:1.15;width:100%;min-width:0;transition:.15s}
+aside.is-owner nav button{flex:1 1 0;min-height:22px;padding:0 11px;font-size:13.5px}
 aside nav .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 aside nav .tcnt{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:#ffffff14;color:var(--tx);flex:none}
 aside nav button.on{background:var(--g);border-color:transparent;color:#fff;font-weight:600}aside nav button.on .tcnt{background:#00000038;color:#fff}aside nav button:hover:not(.on){border-color:var(--pk);background:#22182b;color:var(--tx)}
@@ -171,7 +172,7 @@ const can=p=>!!me&&effPerms(me).has(p);
 const wk=()=>{const d=new Date(),m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));const e=new Date(m);e.setDate(m.getDate()+6);return[m.toLocaleDateString("sv"),e.toLocaleDateString("sv")]};
 const need=f=>f.modelo==="Contrato"?2:f.modelo==="Ticket"?1:0;
 const pend=()=>{const[a,b]=wk(),c={};S.rps.filter(r=>r.tipo==="RP"&&r.data>=a&&r.data<=b).forEach(r=>(r.fams||[]).forEach(i=>c[i]=(c[i]||0)+1));return S.families.filter(f=>need(f)&&(c[f.id]||0)<need(f)&&(!dlv()||f.lado===dlv())).map(f=>({f,n:c[f.id]||0,need:need(f)}))};
-const alertHtml=()=>{const p=pend(),ex=(showBill()&&isAdm())?S.temp.filter(t=>t.enc!=="Sim"&&tEnd(t)<new Date()&&tMine(t)):[],pe=pendEnt(),pd=pendDom();let h="";
+const alertHtml=()=>{const p=pend(),ex=(showBill()&&isOwner())?S.temp.filter(t=>t.enc!=="Sim"&&tEnd(t)<new Date()&&tMine(t)):[],pe=pendEnt(),pd=pendDom();let h="";
  if(p.length){const grp=dlv()?[dlv()]:[...new Set(p.map(x=>x.f.lado||""))];
   h+=`<div class="card al"><b style="color:var(--rd)">⚠️ Faltam RPs nesta semana (${p.length})</b><div class="mut" style="font-size:12px">Segunda a domingo</div>${grp.map(l=>{const a=p.filter(x=>(x.f.lado||"")===l);return a.length?`<div class="gh" style="margin:12px 0 4px">${tag(l||"Sem lado",l?lc(l):"")}</div>`+a.map(x=>`<div class="row"><span class="sp">${esc(x.f.nome)}</span><b>${x.n}/${x.need}</b></div>`).join(""):""}).join("")}</div>`}
  if(pd.length){const gl=dlv()?[dlv()]:[...new Set(pd.map(x=>x.f.lado||""))];
@@ -263,7 +264,7 @@ const CFG={
   r:x=>[`<b>${esc(x.nome)}</b>`,esc(x.resp)||"—",esc(x.telefone||x.tel||x.contato)||"—",S.rps.filter(r=>(r.srv||[]).includes(x.nome)).length],sort:(a,b)=>(a.nome||"").localeCompare(b.nome||"")},
  temp:{t:"Produto temporário",title:"Produtos temporários",perm:"prod_edit",f:[{k:"produto",l:"Produto (escolha ou digite)",t:"combo",o:()=>S.products.map(p=>p.nome),r:1},{k:"fams",l:"Famílias com o produto",t:"fchips"},{k:"inicio",l:"Data de início",t:"date",r:1},{k:"dias",l:"Duração em dias (qualquer quantidade; padrão 7)",t:"num"},{k:"enc",l:"Retirada concluída? (Sim para parar o aviso)",t:"sel",o:["Não","Sim"]},{k:"obs",l:"Observações",t:"area"}],
   h:["Produto","Famílias","Início","Fim","Situação"],
-  r:t=>[`<b>${esc(t.produto)}</b>`,(t.fams||[]).map(i=>tag(F(i)?.nome||"?")).join("")||"—",fmt(t.inicio),fmt(tEnd(t).toLocaleDateString("sv")),t.enc==="Sim"?tag("Retirada concluída"):tEnd(t)<new Date()?tag("Vencido","t0")+(can("prod_edit")?` <button class="sm pri" data-trm="${esc(t.id)}">Marcar como removido</button>`:""):tag("Faltam "+tLeft(t)+" dia(s)","tc")],sort:(a,b)=>(b.inicio||"").localeCompare(a.inicio||"")},
+  r:t=>[`<b>${esc(t.produto)}</b>`,(t.fams||[]).map(i=>tag(F(i)?.nome||"?")).join("")||"—",fmt(t.inicio),fmt(tEnd(t).toLocaleDateString("sv")),t.enc==="Sim"?tag("Retirada concluída"):tEnd(t)<new Date()?tag("Vencido","t0")+(isOwner()?` <button class="sm pri" data-trm="${esc(t.id)}">Marcar como removido</button>`:""):tag("Faltam "+tLeft(t)+" dia(s)","tc")],sort:(a,b)=>(b.inicio||"").localeCompare(a.inicio||"")},
  lados:{t:"Lado",title:"Lados",perm:"lados_edit",f:[{k:"nome",l:"Nome do lado (só o Owner pode renomear)",r:1},{k:"cor",l:"Cor que representa o lado",t:"color"},{k:"resp",l:"Responsável"},{k:"telefone",l:"Telefone"},{k:"obs",l:"Observações",t:"area"}],
   h:["Lado","Responsável","Telefone","Famílias","RPs / usos no conteúdo"],
   r:x=>[`<span class="dot" style="background:${esc(x.cor||lcol(x.nome))}"></span> <b>${esc(x.nome)}</b>`,esc(x.resp)||"—",esc(x.telefone||x.tel||x.contato)||"—",x.tipo==="Serviço"?"—":S.families.filter(f=>f.lado===x.nome).length,x.tipo==="Serviço"?S.rps.filter(r=>(r.srv||[]).includes(x.nome)).length:S.rps.filter(r=>r.lado===x.nome).length],sort:(a,b)=>(a.ord||0)-(b.ord||0)},
@@ -389,7 +390,7 @@ const isAdm=()=>!!me&&(me.nivel==="Admin"||isOwner());
 let dl="";const seeAll=()=>can("lados_todos");const dlv=()=>seeAll()?dl:(me&&LADOS.includes(me.lado)?me.lado:"@none");const showBill=()=>seeAll()||(!!me&&LADOS.includes(me.lado));
 const ladoBar=()=>`<div class="row" style="margin-top:12px"><span class="mut">Lado:</span>${["",...LADOS].map(l=>`<button class="sm ${dlv()===l?"on":""}" data-dl="${esc(l)}">${l?esc(l):"Todos"}</button>`).join("")}</div>`;
 const tMine=t=>!dlv()||(t.fams||[]).some(i=>F(i)?.lado===dlv());
-const alertHas=()=>ideiaAviso()||pend().length||pendEnt().length||pendDom().length||(showBill()&&isAdm()&&S.temp.some(t=>t.enc!=="Sim"&&tEnd(t)<new Date()&&tMine(t)));
+const alertHas=()=>ideiaAviso()||pend().length||pendEnt().length||pendDom().length||(showBill()&&isOwner()&&S.temp.some(t=>t.enc!=="Sim"&&tEnd(t)<new Date()&&tMine(t)));
 const arm=b=>{if(b.dataset.arm==="1")return true;const o=b.textContent;b.dataset.arm="1";b.textContent="Confirmar?";setTimeout(()=>{b.dataset.arm="";b.textContent=o},3000);return false};
 function copyTxt(t,b,done){const ok=()=>{if(b){const o=b.textContent;b.textContent="Copiado!";setTimeout(()=>b.textContent=o,1500)}done&&done(true)};const fb=()=>{const x=document.createElement("textarea");x.value=t;x.style.cssText="position:fixed;opacity:0";document.body.appendChild(x);x.select();let r=false;try{r=document.execCommand("copy")}catch(e){}x.remove();r?ok():done&&done(false)};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}
 function dlTxt(n,t,mime="text/csv"){const u=URL.createObjectURL(new Blob(["\ufeff"+t],{type:mime+";charset=utf-8"})),a=document.createElement("a");a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
@@ -559,7 +560,7 @@ async function expireEntradas(){if(!me||!can("novas")||!can("fam_edit")||window.
   await db.collection("entradas").doc(e.id).delete();audit("removeu","entradas",e,"Pré-cadastro expirado: 2 dias sem OK")}catch(x){expFail.add(e.id)}finally{busy.delete(e.id)}}
  window.__exp=0}
 const tVenc=()=>S.temp.filter(t=>t.enc!=="Sim"&&tEnd(t)<new Date()&&tMine(t));
-function tempAlert(){if(!isAdm())return"";const v=tVenc();if(!v.length)return"";const ed=can("prod_edit");
+function tempAlert(){if(!isOwner())return"";const v=tVenc();if(!v.length)return"";const ed=can("prod_edit");
  return`<div class="card al"><b style="color:var(--rd)">⏰ Prazo de 7 dias encerrado (${v.length})</b><div class="mut" style="font-size:12px">O aviso continua até você confirmar que o produto foi removido.</div>${v.map(t=>`<div class="row" style="margin-top:10px"><span class="sp"><b>${esc(t.produto)}</b> <span class="mut">${(t.fams||[]).map(i=>esc(F(i)?.nome||"?")).join(", ")} · terminou em ${fmt(tEnd(t).toLocaleDateString("sv"))}</span></span>${ed?`<button class="sm pri" data-trm="${esc(t.id)}">Marcar como removido</button>`:""}</div>`).join("")}</div>`}
 async function markRemovido(id){const t=S.temp.find(x=>x.id===id);if(!t||!can("prod_edit"))return;const{id:_i,...r}=t;
  if(!await save("temp",id,{...r,enc:"Sim",removidoEm:new Date().toISOString(),removidoPor:me.id,removidoPorNome:me.nome}))return;t.enc="Sim";if(alertOpen)showAlertModal();else render()}
@@ -786,7 +787,7 @@ function render(){const a=$("#app");
  if(me&&me.id&&!U(me.id)){me=null;return login(a)} me=U(me.id)||me;
  const vis=TABS.filter(t=>t[5]&&t[5].ownerOnly?isOwner():t[2]());if(!vis.find(t=>t[0]===tab))tab="painel";
  const body=tab==="painel"?dash():listView(tab);
- a.innerHTML=`<div class="app"><aside><div class="brand"><span class="hex">CH</span>${LOGO}</div><nav>${navHtml(vis)}</nav><div class="me"><span class="lb">${esc(me.nome)}</span><button class="sm" id="out" title="Sair">Sair</button></div></aside><main><div class="page">${topbar()}<div id="lv">${body}</div></div></main></div>`;
+ a.innerHTML=`<div class="app"><aside class="${isOwner()?"is-owner":""}"><div class="brand"><span class="hex">CH</span>${LOGO}</div><nav>${navHtml(vis)}</nav><div class="me"><span class="lb">${esc(me.nome)}</span><button class="sm" id="out" title="Sair">Sair</button></div></aside><main><div class="page">${topbar()}<div id="lv">${body}</div></div></main></div>`;
  $("#out").onclick=()=>{sair()};
  const rb=$("#rel");if(rb)rb.onclick=()=>{tab="relat";render()};const pa=$("#pa");if(pa){pa.onchange=()=>{per.a=pa.value||per.a;render()};$("#pb").onchange=e=>{per.b=e.target.value||per.b;render()}}
  if(!shown){shown=1;if(alertHas()){showAlertModal()}}}
