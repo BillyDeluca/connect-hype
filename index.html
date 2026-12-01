@@ -171,7 +171,7 @@ const can=p=>!!me&&effPerms(me).has(p);
 const wk=()=>{const d=new Date(),m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));const e=new Date(m);e.setDate(m.getDate()+6);return[m.toLocaleDateString("sv"),e.toLocaleDateString("sv")]};
 const need=f=>f.modelo==="Contrato"?2:f.modelo==="Ticket"?1:0;
 const pend=()=>{const[a,b]=wk(),c={};S.rps.filter(r=>r.tipo==="RP"&&r.data>=a&&r.data<=b).forEach(r=>(r.fams||[]).forEach(i=>c[i]=(c[i]||0)+1));return S.families.filter(f=>need(f)&&(c[f.id]||0)<need(f)&&(!dlv()||f.lado===dlv())).map(f=>({f,n:c[f.id]||0,need:need(f)}))};
-const alertHtml=()=>{const p=pend(),ex=showBill()?S.temp.filter(t=>t.enc!=="Sim"&&tEnd(t)<new Date()&&tMine(t)):[],pe=pendEnt(),pd=pendDom();let h="";
+const alertHtml=()=>{const p=pend(),ex=(showBill()&&isAdm())?S.temp.filter(t=>t.enc!=="Sim"&&tEnd(t)<new Date()&&tMine(t)):[],pe=pendEnt(),pd=pendDom();let h="";
  if(p.length){const grp=dlv()?[dlv()]:[...new Set(p.map(x=>x.f.lado||""))];
   h+=`<div class="card al"><b style="color:var(--rd)">⚠️ Faltam RPs nesta semana (${p.length})</b><div class="mut" style="font-size:12px">Segunda a domingo</div>${grp.map(l=>{const a=p.filter(x=>(x.f.lado||"")===l);return a.length?`<div class="gh" style="margin:12px 0 4px">${tag(l||"Sem lado",l?lc(l):"")}</div>`+a.map(x=>`<div class="row"><span class="sp">${esc(x.f.nome)}</span><b>${x.n}/${x.need}</b></div>`).join(""):""}).join("")}</div>`}
  if(pd.length){const gl=dlv()?[dlv()]:[...new Set(pd.map(x=>x.f.lado||""))];
@@ -389,7 +389,7 @@ const isAdm=()=>!!me&&(me.nivel==="Admin"||isOwner());
 let dl="";const seeAll=()=>can("lados_todos");const dlv=()=>seeAll()?dl:(me&&LADOS.includes(me.lado)?me.lado:"@none");const showBill=()=>seeAll()||(!!me&&LADOS.includes(me.lado));
 const ladoBar=()=>`<div class="row" style="margin-top:12px"><span class="mut">Lado:</span>${["",...LADOS].map(l=>`<button class="sm ${dlv()===l?"on":""}" data-dl="${esc(l)}">${l?esc(l):"Todos"}</button>`).join("")}</div>`;
 const tMine=t=>!dlv()||(t.fams||[]).some(i=>F(i)?.lado===dlv());
-const alertHas=()=>ideiaAviso()||pend().length||pendEnt().length||pendDom().length||(showBill()&&S.temp.some(t=>t.enc!=="Sim"&&tEnd(t)<new Date()&&tMine(t)));
+const alertHas=()=>ideiaAviso()||pend().length||pendEnt().length||pendDom().length||(showBill()&&isAdm()&&S.temp.some(t=>t.enc!=="Sim"&&tEnd(t)<new Date()&&tMine(t)));
 const arm=b=>{if(b.dataset.arm==="1")return true;const o=b.textContent;b.dataset.arm="1";b.textContent="Confirmar?";setTimeout(()=>{b.dataset.arm="";b.textContent=o},3000);return false};
 function copyTxt(t,b,done){const ok=()=>{if(b){const o=b.textContent;b.textContent="Copiado!";setTimeout(()=>b.textContent=o,1500)}done&&done(true)};const fb=()=>{const x=document.createElement("textarea");x.value=t;x.style.cssText="position:fixed;opacity:0";document.body.appendChild(x);x.select();let r=false;try{r=document.execCommand("copy")}catch(e){}x.remove();r?ok():done&&done(false)};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}
 function dlTxt(n,t,mime="text/csv"){const u=URL.createObjectURL(new Blob(["\ufeff"+t],{type:mime+";charset=utf-8"})),a=document.createElement("a");a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
@@ -559,7 +559,7 @@ async function expireEntradas(){if(!me||!can("novas")||!can("fam_edit")||window.
   await db.collection("entradas").doc(e.id).delete();audit("removeu","entradas",e,"Pré-cadastro expirado: 2 dias sem OK")}catch(x){expFail.add(e.id)}finally{busy.delete(e.id)}}
  window.__exp=0}
 const tVenc=()=>S.temp.filter(t=>t.enc!=="Sim"&&tEnd(t)<new Date()&&tMine(t));
-function tempAlert(){const v=tVenc();if(!v.length)return"";const ed=can("prod_edit");
+function tempAlert(){if(!isAdm())return"";const v=tVenc();if(!v.length)return"";const ed=can("prod_edit");
  return`<div class="card al"><b style="color:var(--rd)">⏰ Prazo de 7 dias encerrado (${v.length})</b><div class="mut" style="font-size:12px">O aviso continua até você confirmar que o produto foi removido.</div>${v.map(t=>`<div class="row" style="margin-top:10px"><span class="sp"><b>${esc(t.produto)}</b> <span class="mut">${(t.fams||[]).map(i=>esc(F(i)?.nome||"?")).join(", ")} · terminou em ${fmt(tEnd(t).toLocaleDateString("sv"))}</span></span>${ed?`<button class="sm pri" data-trm="${esc(t.id)}">Marcar como removido</button>`:""}</div>`).join("")}</div>`}
 async function markRemovido(id){const t=S.temp.find(x=>x.id===id);if(!t||!can("prod_edit"))return;const{id:_i,...r}=t;
  if(!await save("temp",id,{...r,enc:"Sim",removidoEm:new Date().toISOString(),removidoPor:me.id,removidoPorNome:me.nome}))return;t.enc="Sim";if(alertOpen)showAlertModal();else render()}
