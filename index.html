@@ -974,6 +974,90 @@ function openAvisoForm(id){
  const ladosLista=LADOS.map(l=>[l,l]);
  const usersLista=[...S.users].sort((a,b)=>(a.nome||"").localeCompare(b.nome||"","pt-BR")).map(u=>[u.id,u.nome+" · "+cargoShow(u).nome]);
  const initHtml=it.html?avSanitizeHtml(it.html):(it.texto?esc(it.texto).replace(/\n/g,"<br>"):"");
+
+ $("#mb").classList.add("md-wide");
+ $("#mb").innerHTML=`<h3 style="margin:0">${id?"Editar":"Novo"} · Aviso</h3>
+ <div class="two" style="gap:12px;margin-top:4px">
+  <div>
+   <div class="lbl" style="margin-top:6px">TIPO</div>
+   <input type="hidden" id="av_tipo" value="${esc(tipoSel)}">
+   <div class="type-grid" id="av_tipo_btns">
+    ${AV_TIPOS.map(t=>`<button type="button" class="urg-opt ${tipoSel===t.id?"sel-tipo":""}" data-tpav="${esc(t.id)}">${esc(t.icon)} ${esc(t.nome)}</button>`).join("")}
+   </div>
+  </div>
+  <div>
+   <div class="lbl" style="margin-top:6px">GRAVIDADE (LUZ ACESA AO EXIBIR)</div>
+   <input type="hidden" id="av_urg" value="${esc(urgSel)}">
+   <div class="urg-grid" id="av_urg_btns">
+    <button type="button" class="urg-opt ${urgSel==="verde"?"sel-verde":""}" data-urgv="verde"><span class="urg-light urg-verde"></span> Normal</button>
+    <button type="button" class="urg-opt ${urgSel==="amarelo"?"sel-amarelo":""}" data-urgv="amarelo"><span class="urg-light urg-amarelo"></span> Médio</button>
+    <button type="button" class="urg-opt ${urgSel==="vermelho"?"sel-vermelho":""}" data-urgv="vermelho"><span class="urg-light urg-vermelho"></span> Grave</button>
+   </div>
+  </div>
+ </div>
+
+ <div class="two" style="gap:12px">
+  <label>Destinatários (quem irá visualizar ao logar)
+   <select id="av_dest">
+    <option value="todos"${destTipo==="todos"?" selected":""}>Geral (todos os usuários)</option>
+    <option value="cargos"${destTipo==="cargos"?" selected":""}>Grupo (por cargo)</option>
+    <option value="lados"${destTipo==="lados"?" selected":""}>Lados (Irmandade / Del Cartel)</option>
+    <option value="usuarios"${destTipo==="usuarios"?" selected":""}>Pessoas (selecionar usuários)</option>
+   </select>
+  </label>
+  <label>Título
+   <input id="av_mot" placeholder="Digite o título do aviso…" value="${esc(it.motivo||"")}" autocomplete="off">
+  </label>
+ </div>
+
+ <div id="av_box_cargos" style="margin-top:8px;${destTipo==="cargos"?"":"display:none"}">
+  <fieldset><legend>Selecione os grupos (cargos)</legend>${avAlignedChecks("av_cg",cargosLista,it.destinoCargos||[])}</fieldset>
+ </div>
+ <div id="av_box_lados" style="margin-top:8px;${destTipo==="lados"?"":"display:none"}">
+  <fieldset><legend>Selecione os lados</legend>${avAlignedChecks("av_ld",ladosLista,it.destinoLados||[])}</fieldset>
+ </div>
+ <div id="av_box_users" style="margin-top:8px;${destTipo==="usuarios"?"":"display:none"}">
+  <fieldset><legend>Selecione as pessoas</legend><div style="max-height:175px;overflow-y:auto;padding-right:4px">${avAlignedChecks("av_us",usersLista,it.destinoUsers||[])}</div></fieldset>
+ </div>
+
+ <div class="lbl" style="margin-top:12px">MENSAGEM</div>
+ <div class="rte-wrap">
+  <div class="rte-tb" id="av_rte_tb">
+   <select id="av_fsize" title="Tamanho da letra">
+    <option value="">Tamanho</option>
+    <option value="2">Pequena</option>
+    <option value="3">Normal</option>
+    <option value="4">Média</option>
+    <option value="5">Grande</option>
+    <option value="6">Título</option>
+    <option value="7">Gigante</option>
+   </select>
+   <span class="rte-sep"></span>
+   <button type="button" data-cmd="bold" title="Negrito"><b>B</b></button>
+   <button type="button" data-cmd="italic" title="Itálico"><i>I</i></button>
+   <button type="button" data-cmd="underline" title="Sublinhado"><u>U</u></button>
+   <button type="button" data-cmd="strikeThrough" title="Tachado"><s>S</s></button>
+   <span class="rte-sep"></span>
+   <input type="color" id="av_fcol" value="#ff1fa8" title="Cor do texto">
+   <span class="rte-sep"></span>
+   <button type="button" data-cmd="insertUnorderedList" title="Lista com marcadores">• Lista</button>
+   <button type="button" data-cmd="insertOrderedList" title="Lista numerada">1. Lista</button>
+   <button type="button" data-cmd="justifyLeft" title="Alinhar à esquerda">⬅</button>
+   <button type="button" data-cmd="justifyCenter" title="Centralizar">↔</button>
+   <button type="button" data-cmd="justifyRight" title="Alinhar à direita">➡</button>
+   <span class="rte-sep"></span>
+   <button type="button" data-cmd="removeFormat" title="Limpar formatação">Limpar</button>
+  </div>
+  <div id="av_ed" class="rte-ed" contenteditable="true" data-ph="Escreva aqui o conteúdo completo do aviso…">${initHtml}</div>
+ </div>
+
+ <label style="display:flex;gap:8px;align-items:center;margin-top:12px">
+  <input type="checkbox" id="av_ativo" style="width:16px;height:16px;margin:0;accent-color:var(--pk)"${it.ativo!==false?" checked":""}> Exibir automaticamente na tela ao logar
+ </label>
+ <div class="err" id="er"></div>
+ <div class="row" style="margin-top:14px"><button class="pri" id="sv">Salvar</button><button id="cx">Cancelar</button></div>`;
+
+ $("#md").style.display="flex";
  const fechar=()=>{ $("#mb").classList.remove("md-wide"); closeM(); };
  $("#cx").onclick=fechar;
 
@@ -1095,105 +1179,69 @@ function downloadProdutosTabelaPng(){
  cv.width=W;cv.height=H;
  const ctx=cv.getContext("2d");
 
- // Background dark neon gradient
- const bg=ctx.createLinearGradient(0,0,W,H);
- bg.addColorStop(0,"#09040d");
- bg.addColorStop(0.5,"#16071c");
- bg.addColorStop(1,"#08030b");
+ // Clean high-contrast dark background with subtle neon accents
+ const bg=ctx.createLinearGradient(0,0,0,H);
+ bg.addColorStop(0,"#0a0610");
+ bg.addColorStop(0.5,"#120818");
+ bg.addColorStop(1,"#09050e");
  ctx.fillStyle=bg;
  ctx.fillRect(0,0,W,H);
 
- // Subtle radial pink glows
- const g1=ctx.createRadialGradient(W*0.5,80,40,W*0.5,80,720);
- g1.addColorStop(0,"rgba(255,31,168,0.28)");
- g1.addColorStop(1,"rgba(255,31,168,0)");
- ctx.fillStyle=g1;ctx.fillRect(0,0,W,H);
+ const glow=ctx.createRadialGradient(W/2,65,20,W/2,65,680);
+ glow.addColorStop(0,"rgba(255,31,168,0.20)");
+ glow.addColorStop(1,"rgba(255,31,168,0)");
+ ctx.fillStyle=glow;
+ ctx.fillRect(0,0,W,H);
 
- const g2=ctx.createRadialGradient(W*0.15,H*0.85,30,W*0.15,H*0.85,600);
- g2.addColorStop(0,"rgba(180,16,120,0.18)");
- g2.addColorStop(1,"rgba(0,0,0,0)");
- ctx.fillStyle=g2;ctx.fillRect(0,0,W,H);
-
- // Subtle diagonal tech lines
- ctx.strokeStyle="rgba(255,31,168,0.06)";
- ctx.lineWidth=2;
- for(let x=-H;x<W+H;x+=48){
-  ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+H,H);ctx.stroke();
- }
-
- // Outer neon frame
+ // Crisp border frame
  ctx.save();
- ctx.strokeStyle="#ff1fa8";
- ctx.lineWidth=4;
- ctx.shadowColor="#ff1fa8";
- ctx.shadowBlur=22;
- ctx.strokeRect(18,18,W-36,H-36);
+ ctx.strokeStyle="rgba(255,31,168,0.65)";
+ ctx.lineWidth=3;
+ ctx.strokeRect(20,20,W-40,H-40);
  ctx.restore();
 
- // Top Header: CONNECT HYPE + TABELA DE PREÇOS ILEGAIS
+ // Top Title: CONNECT HYPE + TABELA DE PREÇOS ILEGAIS (no emojis, no "Comércio é poder")
  ctx.save();
- ctx.textAlign="center";
- ctx.font="800 74px Poppins, Impact, sans-serif";
+ ctx.font="800 62px Poppins, sans-serif";
  const t1="CONNECT ",t2="HYPE";
  const w1=ctx.measureText(t1).width,w2=ctx.measureText(t2).width;
  const startX=W/2-(w1+w2)/2;
  ctx.textAlign="left";
- ctx.shadowColor="#ff1fa8";
- ctx.shadowBlur=24;
  ctx.fillStyle="#ffffff";
- ctx.fillText(t1,startX,88);
- ctx.fillStyle="#ff1fa8";
- ctx.fillText(t2,startX+w1,88);
- ctx.restore();
+ ctx.fillText(t1,startX,82);
+ ctx.fillStyle="#ff2bb0";
+ ctx.fillText(t2,startX+w1,82);
 
- // Subtitle banner with diagonal stripes
- ctx.save();
  ctx.textAlign="center";
- ctx.font="800 24px Poppins, sans-serif";
- const sub="TABELA DE PREÇOS ILEGAIS";
- const subW=ctx.measureText(sub).width;
- ctx.fillStyle="#ffffff";
- ctx.shadowColor="#ff1fa8";
- ctx.shadowBlur=12;
- ctx.fillText(sub,W/2,126);
-
- // Pink slash bars on left and right of subtitle
- ctx.fillStyle="#ff1fa8";
- for(let i=0;i<7;i++){
-  const lx=W/2-subW/2-36-i*24;
-  ctx.beginPath();ctx.moveTo(lx,108);ctx.lineTo(lx+14,108);ctx.lineTo(lx+4,128);ctx.lineTo(lx-10,128);ctx.closePath();ctx.fill();
-  const rx=W/2+subW/2+22+i*24;
-  ctx.beginPath();ctx.moveTo(rx,108);ctx.lineTo(rx+14,108);ctx.lineTo(rx+4,128);ctx.lineTo(rx-10,128);ctx.closePath();ctx.fill();
- }
+ ctx.font="700 21px Poppins, sans-serif";
+ ctx.letterSpacing="3px";
+ ctx.fillStyle="#e6d8ee";
+ ctx.fillText("TABELA DE PREÇOS ILEGAIS",W/2,118);
  ctx.restore();
 
- // Top-right slogan
+ // Divider rule
  ctx.save();
- ctx.translate(W-165,68);
- ctx.rotate(-0.14);
- ctx.textAlign="center";
- ctx.font="800 22px Poppins, sans-serif";
- ctx.fillStyle="#ff6ec7";
- ctx.shadowColor="#ff1fa8";
- ctx.shadowBlur=10;
- ctx.fillText("COMÉRCIO",0,0);
- ctx.fillText("É PODER. 👑",0,26);
+ ctx.strokeStyle="rgba(255,31,168,0.35)";
+ ctx.lineWidth=1.5;
+ ctx.beginPath();
+ ctx.moveTo(44,136);
+ ctx.lineTo(W-44,136);
+ ctx.stroke();
  ctx.restore();
 
- // Helper to round rect
  const rrect=(x,y,w,h,r)=>{
   ctx.beginPath();
   ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);
   ctx.closePath();
  };
 
- // Balance products into 3 columns by estimated height
+ // Balance products into 3 columns with generous spacing for easy reading
  const cols=[[],[],[]],colH=[0,0,0];
  const cards=prods.map(p=>{
   const its=items(p);
   const rows=its.length?its:[{n:"—"}];
   const hasMinMax=rows.some(i=>i.min!=null&&i.max!=null&&i.max!==i.min);
-  const estH=58+(hasMinMax?26:0)+rows.length*30+18;
+  const estH=54+(hasMinMax?28:0)+rows.length*34+14;
   return{p,rows,hasMinMax,estH};
  });
  cards.forEach(c=>{
@@ -1201,144 +1249,125 @@ function downloadProdutosTabelaPng(){
   if(colH[1]<colH[idx])idx=1;
   if(colH[2]<colH[idx])idx=2;
   cols[idx].push(c);
-  colH[idx]+=c.estH+16;
+  colH[idx]+=c.estH+18;
  });
 
- const padX=36,topY=152,botY=H-54,availH=botY-topY,gapX=22;
+ const padX=44,topY=156,botY=H-56,availH=botY-topY,gapX=26;
  const colW=(W-padX*2-gapX*2)/3;
  const maxColH=Math.max(...colH,1);
  const scale=Math.min(1,availH/maxColH);
-
- const emojiOf=nm=>{
-  const s=(nm||"").toLowerCase();
-  if(s.includes("arma"))return"🔫";
-  if(s.includes("muni"))return"🧨";
-  if(s.includes("contrabando"))return"🦺";
-  if(s.includes("desmanche"))return"🧰";
-  if(s.includes("droga"))return"🧪";
-  if(s.includes("hospital")||s.includes("med"))return"🩺";
-  if(s.includes("lavagem")||s.includes("dinheiro"))return"💵";
-  return"📦";
- };
 
  cols.forEach((colCards,ci)=>{
   const x=padX+ci*(colW+gapX);
   let y=topY;
   colCards.forEach(c=>{
    const ch=c.estH*scale;
-   // Card box
+
+   // Card container
    ctx.save();
-   rrect(x,y,colW,ch,16*scale);
-   ctx.fillStyle="rgba(16,8,22,0.86)";
+   rrect(x,y,colW,ch,14*scale);
+   ctx.fillStyle="#160d1e";
    ctx.fill();
-   ctx.lineWidth=2.5;
-   ctx.strokeStyle="#ff1fa8";
-   ctx.shadowColor="#ff1fa8";
-   ctx.shadowBlur=14;
+   ctx.lineWidth=2;
+   ctx.strokeStyle="rgba(255,43,176,0.55)";
    ctx.stroke();
    ctx.restore();
 
-   // Category header pill
-   const pillW=Math.min(colW*0.72,340),pillH=36*scale,pillX=x+(colW-pillW)/2,pillY=y-10*scale;
+   // Clean category header bar (no emoji)
+   const headH=38*scale;
    ctx.save();
-   rrect(pillX,pillY,pillW,pillH,12*scale);
-   const pg=ctx.createLinearGradient(pillX,pillY,pillX+pillW,pillY);
-   pg.addColorStop(0,"#2a0822");pg.addColorStop(0.5,"#4b0d3b");pg.addColorStop(1,"#2a0822");
-   ctx.fillStyle=pg;ctx.fill();
-   ctx.lineWidth=2;ctx.strokeStyle="#ff4db8";ctx.shadowColor="#ff1fa8";ctx.shadowBlur=12;ctx.stroke();
-   ctx.fillStyle="#ff5ec4";
-   ctx.font=`800 ${Math.max(13,Math.round(21*scale))}px Poppins, sans-serif`;
-   ctx.textAlign="center";
-   ctx.fillText(String(c.p.nome||"").toUpperCase(),pillX+pillW/2,pillY+pillH*0.73);
+   rrect(x,y,colW,headH,14*scale);
+   ctx.fillStyle="#281136";
+   ctx.fill();
+   ctx.fillStyle="#ff4dc4";
+   ctx.font=`800 ${Math.max(15,Math.round(20*scale))}px Poppins, sans-serif`;
+   ctx.textAlign="left";
+   ctx.fillText(String(c.p.nome||"").toUpperCase(),x+18*scale,y+headH*0.66);
    ctx.restore();
 
-   // Left icon badge
-   const iconW=74*scale;
-   ctx.save();
-   ctx.font=`${Math.max(22,Math.round(38*scale))}px sans-serif`;
-   ctx.textAlign="center";
-   ctx.fillText(emojiOf(c.p.nome),x+iconW/2+6*scale,y+ch*0.58);
-   ctx.restore();
-
-   // Table area inside card
-   const tx=x+iconW+8*scale,tw=colW-iconW-20*scale;
-   let ry=y+34*scale;
-   const rowH=Math.max(18,29*scale);
-   const fontSz=Math.max(11,Math.round(16*scale));
+   const tx=x+16*scale,tw=colW-32*scale;
+   let ry=y+headH+8*scale;
+   const rowH=Math.max(22,32*scale);
+   const fontSz=Math.max(13,Math.round(17*scale));
+   const col1=tw*0.48,col2=tw*0.26;
 
    if(c.hasMinMax){
     ctx.save();
-    ctx.font=`700 ${Math.max(10,Math.round(13*scale))}px Poppins, sans-serif`;
-    ctx.fillStyle="#d8c8e0";
+    ctx.font=`700 ${Math.max(11,Math.round(13*scale))}px Poppins, sans-serif`;
+    ctx.fillStyle="#b8a8c8";
     ctx.textAlign="center";
-    const col1=tw*0.46,col2=tw*0.27;
-    ctx.fillText("V. MIN",tx+col1+col2/2,ry+rowH*0.6);
-    ctx.fillText("V. MAX",tx+col1+col2+col2/2,ry+rowH*0.6);
+    ctx.fillText("V. MIN",tx+col1+col2/2,ry+rowH*0.62);
+    ctx.fillText("V. MAX",tx+col1+col2+col2/2,ry+rowH*0.62);
     ctx.restore();
-    ry+=24*scale;
+    ry+=rowH*0.85;
    }
 
    c.rows.forEach((it,ri)=>{
     const isSingle=it.min==null||(it.max==null||it.max===it.min);
-    const col1=tw*0.46,col2=tw*0.27;
     ctx.save();
-    // Row border
-    ctx.strokeStyle="rgba(255,255,255,0.16)";
+
+    // Alternating zebra row fill for easy scanning
+    ctx.fillStyle=ri%2===0?"rgba(255,255,255,0.035)":"rgba(255,255,255,0.01)";
+    ctx.fillRect(tx,ry,tw,rowH);
+
+    // Subtle row separator line
+    ctx.strokeStyle="rgba(255,255,255,0.12)";
     ctx.lineWidth=1;
-    ctx.strokeRect(tx,ry,col1,rowH);
-    if(isSingle){
-     ctx.strokeRect(tx+col1,ry,col2*2,rowH);
-    }else{
-     ctx.strokeRect(tx+col1,ry,col2,rowH);
-     ctx.strokeRect(tx+col1+col2,ry,col2,rowH);
-    }
+    ctx.beginPath();
+    ctx.moveTo(tx,ry+rowH);
+    ctx.lineTo(tx+tw,ry+rowH);
+    ctx.stroke();
 
     // Item name
     ctx.fillStyle="#ffffff";
     ctx.font=`600 ${fontSz}px Poppins, sans-serif`;
     ctx.textAlign="left";
     let label=String(it.n||"").toUpperCase();
-    while(label.length>3&&ctx.measureText(label).width>col1-12*scale)label=label.slice(0,-1);
-    ctx.fillText(label,tx+8*scale,ry+rowH*0.7);
+    while(label.length>3&&ctx.measureText(label).width>col1-14*scale)label=label.slice(0,-1);
+    ctx.fillText(label,tx+10*scale,ry+rowH*0.68);
 
     // Values
-    ctx.textAlign="center";
     ctx.font=`700 ${fontSz}px Poppins, sans-serif`;
     if(it.min!=null){
      if(isSingle){
-      ctx.fillText(money(it.min,c.p.un),tx+col1+col2,ry+rowH*0.7);
+      ctx.fillStyle="#ff66cf";
+      ctx.textAlign="right";
+      ctx.fillText(money(it.min,c.p.un),tx+tw-10*scale,ry+rowH*0.68);
      }else{
-      ctx.fillText(money(it.min,c.p.un),tx+col1+col2/2,ry+rowH*0.7);
-      ctx.fillText(money(it.max,c.p.un),tx+col1+col2+col2/2,ry+rowH*0.7);
+      ctx.textAlign="center";
+      ctx.fillStyle="#5ef2a8";
+      ctx.fillText(money(it.min,c.p.un),tx+col1+col2/2,ry+rowH*0.68);
+      ctx.fillStyle="#ff66cf";
+      ctx.fillText(money(it.max,c.p.un),tx+col1+col2+col2/2,ry+rowH*0.68);
      }
     }else{
      ctx.fillStyle="#9b97a6";
-     ctx.fillText("—",tx+col1+col2,ry+rowH*0.7);
+     ctx.textAlign="right";
+     ctx.fillText("—",tx+tw-10*scale,ry+rowH*0.68);
     }
     ctx.restore();
     ry+=rowH;
    });
 
-   y+=ch+16*scale;
+   y+=ch+18*scale;
   });
  });
 
- // Bottom footer bar
+ // Clean footer (no emojis)
  ctx.save();
- ctx.font="700 16px Poppins, sans-serif";
- ctx.fillStyle="#d6c8de";
+ ctx.font="600 16px Poppins, sans-serif";
+ ctx.fillStyle="#bfb2c9";
  ctx.textAlign="left";
- ctx.fillText("⚠️  PRODUTOS ILEGAIS. COMÉRCIO SOB RISCO. · Atualizado em "+new Date().toLocaleDateString("pt-BR"),42,H-26);
+ ctx.fillText("PRODUTOS ILEGAIS · ATUALIZADO EM "+new Date().toLocaleDateString("pt-BR"),44,H-24);
 
  ctx.textAlign="right";
- ctx.font="800 22px Poppins, sans-serif";
- ctx.fillStyle="#ffffff";
+ ctx.font="800 20px Poppins, sans-serif";
  const f2="HYPE",f1="CONNECT ";
  const fw2=ctx.measureText(f2).width;
- ctx.fillStyle="#ff1fa8";
- ctx.fillText(f2,W-38,H-24);
+ ctx.fillStyle="#ff2bb0";
+ ctx.fillText(f2,W-44,H-24);
  ctx.fillStyle="#ffffff";
- ctx.fillText(f1,W-38-fw2,H-24);
+ ctx.fillText(f1,W-44-fw2,H-24);
  ctx.restore();
 
  cv.toBlob(blob=>{
