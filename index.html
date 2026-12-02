@@ -797,19 +797,11 @@ document.addEventListener("click",e=>{const b=e.target.closest("button[data-idr]
 
 
 /* ---------- Avisos (Owner) ---------- */
-const AV_BASE_TABS=[
- {id:"anuncio",nome:"Avisos",icon:"⚠️"},
- {id:"rp",nome:"RP",icon:"🎬"},
- {id:"atualizacoes",nome:"Atualizações",icon:"🚀"}
-];
 const AV_URG={
  verde:{label:"Normal",cor:"#22e57a",cls:"urg-verde",card:"av-card-verde"},
  amarelo:{label:"Médio",cor:"#ffd026",cls:"urg-amarelo",card:"av-card-amarelo"},
  vermelho:{label:"Grave",cor:"#ff3b4e",cls:"urg-vermelho",card:"av-card-vermelho"}
 };
-let avSub="anuncio";
-const avAllTabs=()=>[...AV_BASE_TABS,...[...S.avisos_tabs].sort((a,b)=>(a.ord||0)-(b.ord||0)||(a.nome||"").localeCompare(b.nome||"","pt-BR")).map(x=>({id:x.id,nome:x.nome,icon:x.icon||"📌",custom:true}))];
-const avTabInfo=id=>avAllTabs().find(t=>t.id===id)||AV_BASE_TABS[0];
 
 const avAlignedChecks=(cls,lista,sel)=>`<div class="av-chk-grid">${lista.map(([v,t])=>`<label class="av-chk-item" title="${esc(t)}"><input type="checkbox" class="${cls}" value="${esc(v)}"${(sel||[]).includes(v)?" checked":""}><span>${esc(t)}</span></label>`).join("")||'<span class="mut">Nenhum item disponível</span>'}</div>`;
 
@@ -830,14 +822,22 @@ function avDestLabel(a){
  return"Geral";
 }
 
-function avVisivelPara(a,u){
- if(!a||a.ativo===false||!u)return false;
- if(cargoKey(u)==="owner")return true;
+function avDestinadoPara(a,u){
+ if(!a||!u)return false;
  if(a.destinoTipo==="todos"||!a.destinoTipo)return true;
  if(a.destinoTipo==="cargos")return(a.destinoCargos||[]).includes(cargoKey(u));
  if(a.destinoTipo==="lados")return!!u.lado&&(a.destinoLados||[]).includes(u.lado);
  if(a.destinoTipo==="usuarios")return(a.destinoUsers||[]).includes(u.id);
  return false;
+}
+
+const avRecebeuMap=a=>(a&&a.recebidos&&typeof a.recebidos==="object")?a.recebidos:{};
+const avJaRecebeu=(a,u)=>!!(u&&avRecebeuMap(a)[u.id]);
+
+function avVisivelPara(a,u){
+ if(!a||a.ativo===false||!u)return false;
+ if(!avDestinadoPara(a,u))return false;
+ return!avJaRecebeu(a,u);
 }
 
 const avisosLoginList=()=>[...S.avisos].filter(a=>avVisivelPara(a,me)).sort((a,b)=>{
@@ -849,54 +849,77 @@ function avisosLoginHtml(){
  const L=avisosLoginList();
  if(!L.length)return"";
  return L.map(a=>{
-  const u=AV_URG[a.urgencia]||AV_URG.verde,tb=avTabInfo(a.subaba);
+  const u=AV_URG[a.urgencia]||AV_URG.verde;
   const dt=a.criadoEm?new Date(a.criadoEm).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
-  return`<div class="card al ${u.card}"><div class="row"><span class="urg-light ${u.cls}" title="Gravidade: ${esc(u.label)}"></span><b>${esc(a.motivo||tb.nome)}</b>${tag(tb.icon+" "+tb.nome,"tk")}<span class="tag" style="color:${u.cor};border-color:${u.cor}">${esc(u.label)}</span><span class="sp"></span>${dt?`<span class="mut" style="font-size:12px">📅 ${esc(dt)}</span>`:""}</div><p style="white-space:pre-wrap;margin:10px 0 6px">${esc(a.texto||"")}</p><div class="mut" style="font-size:12px">👥 ${esc(avDestLabel(a))}${a.criadoPorNome?" · Por "+esc(a.criadoPorNome):""}</div></div>`;
+  return`<div class="card al ${u.card}"><div class="row"><span class="urg-light ${u.cls}" title="Gravidade: ${esc(u.label)}"></span><b>${esc(a.motivo||"Aviso")}</b><span class="tag" style="color:${u.cor};border-color:${u.cor}">${esc(u.label)}</span><span class="sp"></span>${dt?`<span class="mut" style="font-size:12px">📅 ${esc(dt)}</span>`:""}</div><p style="white-space:pre-wrap;margin:10px 0 6px">${esc(a.texto||"")}</p><div class="mut" style="font-size:12px">👥 ${esc(avDestLabel(a))}${a.criadoPorNome?" · Por "+esc(a.criadoPorNome):""}</div><div class="row" style="margin-top:10px"><button class="sm pri" data-avrec="${esc(a.id)}">✓ Recebido</button></div></div>`;
  }).join("");
 }
 
+function avRecebidosHtml(a){
+ const rec=avRecebidosList(a);
+ if(!rec.length)return'<div class="mut" style="font-size:12px;margin-top:8px">✓ Recebimentos comprovados: nenhum ainda</div>';
+ return`<div class="mut" style="font-size:12px;margin-top:8px">✓ Recebimentos comprovados (${rec.length}): ${rec.map(r=>`<span class="tag tc">${esc(r.nome)} · ${esc(fmtDT(r.em))}</span>`).join(" ")}</div>`;
+}
+
+function avRecebidosList(a){
+ const m=avRecebeuMap(a);
+ return Object.entries(m).map(([uid0,v])=>{
+  const info=typeof v==="object"&&v?v:{em:v};
+  return{id:uid0,nome:info.nome||U(uid0)?.nome||uid0,em:info.em||""};
+ }).sort((x,y)=>(x.em||"").localeCompare(y.em||""));
+}
+
 function avCardHtml(a){
- const u=AV_URG[a.urgencia]||AV_URG.verde,tb=avTabInfo(a.subaba),ativo=a.ativo!==false;
+ const u=AV_URG[a.urgencia]||AV_URG.verde,ativo=a.ativo!==false;
  const dt=a.criadoEm?new Date(a.criadoEm).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"—";
- return`<div class="card ${ativo?u.card:""}"><div class="row"><span class="urg-light ${u.cls}" title="Gravidade: ${esc(u.label)}"></span><b>${esc(a.motivo||tb.nome)}</b>${tag(tb.icon+" "+tb.nome,"tk")}<span class="tag" style="color:${u.cor};border-color:${u.cor}">${esc(u.label)}</span>${ativo?'<span class="tag tc">● Ativo no login</span>':'<span class="tag">Oculto no login</span>'}<span class="sp"></span><span class="mut" style="font-size:12px">📅 ${esc(dt)}</span></div>
+ return`<div class="card ${ativo?u.card:""}"><div class="row"><span class="urg-light ${u.cls}" title="Gravidade: ${esc(u.label)}"></span><b>${esc(a.motivo||"Aviso")}</b><span class="tag" style="color:${u.cor};border-color:${u.cor}">${esc(u.label)}</span>${ativo?'<span class="tag tc">● Ativo no login</span>':'<span class="tag">Oculto no login</span>'}<span class="sp"></span><span class="mut" style="font-size:12px">📅 ${esc(dt)}</span></div>
  <p style="white-space:pre-wrap;margin:10px 0 6px">${esc(a.texto||"")}</p>
  <div class="mut" style="font-size:12px">👥 Aparece para: <b style="color:var(--tx)">${esc(avDestLabel(a))}</b>${a.criadoPorNome?" · Criado por "+esc(a.criadoPorNome):""}</div>
+ ${avRecebidosHtml(a)}
  <div class="row" style="margin-top:10px"><button class="sm" data-av="toggle|${esc(a.id)}">${ativo?"Desativar popup":"Ativar popup"}</button><button class="sm" data-av="edit|${esc(a.id)}">Editar</button><button class="sm dng" data-av="del|${esc(a.id)}">Excluir</button></div></div>`;
 }
 
 function avisosView(){
  if(!isOwner())return"";
- const tabs=avAllTabs();
- if(!tabs.find(t=>t.id===avSub))avSub=tabs[0].id;
- const curTab=avTabInfo(avSub);
- const lista=[...S.avisos].filter(a=>(a.subaba||"anuncio")===avSub).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""));
- const btnLabel=avSub==="anuncio"?"+ Novo Aviso":avSub==="rp"?"+ Novo RP":avSub==="atualizacoes"?"+ Nova Atualização":"+ Novo Registro";
- return`<div class="row" style="margin-top:12px"><h2 style="margin:0">Avisos</h2><span class="tag">${S.avisos.length} total</span><span class="sp"></span><button class="pri" data-av="new">${btnLabel}</button></div>
- <div class="row" style="margin-top:12px">${tabs.map(t=>`<button class="sm ${avSub===t.id?"on":""}" data-avsub="${esc(t.id)}">${esc(t.icon)} ${esc(t.nome)}</button>`).join("")}<button class="sm" data-av="addtab" title="Criar nova sub-aba" style="font-weight:700;padding:4px 11px">+ Nova sub-aba</button>${curTab.custom?`<button class="sm dng" data-av="deltab|${esc(curTab.id)}" title="Excluir esta sub-aba">Excluir sub-aba</button>`:""}</div>
- <div class="mut" style="font-size:12px;margin-top:8px">Os avisos ativos aparecem automaticamente na tela assim que os destinatários selecionados fizerem login.</div>
- <div style="margin-top:6px">${lista.map(avCardHtml).join("")||`<div class="card mut">Nenhum registro cadastrado na sub-aba <b>${esc(curTab.nome)}</b>.</div>`}</div>`;
+ const lista=[...S.avisos].sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""));
+ return`<div class="row" style="margin-top:12px"><h2 style="margin:0">Avisos</h2><span class="tag">${lista.length}</span><span class="sp"></span><button class="pri" data-av="new">+ Criar Aviso</button></div>
+ <div style="margin-top:6px">${lista.map(avCardHtml).join("")||'<div class="card mut">Nenhum aviso cadastrado ainda.</div>'}</div>`;
+}
+
+async function confirmarRecebimentoAviso(id){
+ if(!me)return;
+ const a=S.avisos.find(x=>x.id===id);
+ if(!a)return;
+ try{
+  const{data,error}=await SB.from("docs").select("data").eq("col","avisos").eq("id",id).maybeSingle();
+  if(error)throw error;
+  const base=(data&&data.data)?data.data:(()=>{const{id:_i,...r}=a;return r})();
+  const recebidos={...(base.recebidos||{}),[me.id]:{nome:me.nome,login:me.login||"",em:new Date().toISOString()}};
+  const atualizado={...base,recebidos};
+  await db.collection("avisos").doc(id).set(atualizado);
+  S.avisos=[...S.avisos.filter(x=>x.id!==id),{id,...atualizado}];
+  toast("Recebimento confirmado!");
+  if(alertOpen){
+   if(alertHas())showAlertModal();
+   else closeM();
+  }else{
+   render();
+  }
+ }catch(e){
+  alert("Não foi possível confirmar o recebimento: "+(e.message||e));
+ }
 }
 
 function openAvisoForm(id){
  if(!isOwner())return;
- const it=id?(S.avisos.find(x=>x.id===id)||{}):{subaba:avSub,urgencia:"verde",destinoTipo:"todos",ativo:true};
- let sub=it.subaba||avSub;
- const tabs=avAllTabs();
- if(!tabs.find(t=>t.id===sub))sub=tabs[0].id;
- const tb=avTabInfo(sub);
+ const it=id?(S.avisos.find(x=>x.id===id)||{}):{urgencia:"verde",destinoTipo:"todos",ativo:true};
  const urgSel=it.urgencia||"verde";
  const destTipo=it.destinoTipo||"todos";
  const cargosLista=Object.entries(CARGOS_FIXOS).filter(([k])=>k!=="owner").map(([k,c])=>[k,c.nome]);
  const ladosLista=LADOS.map(l=>[l,l]);
  const usersLista=[...S.users].sort((a,b)=>(a.nome||"").localeCompare(b.nome||"","pt-BR")).map(u=>[u.id,u.nome+" · "+cargoShow(u).nome]);
 
- $("#mb").innerHTML=`<h3 style="margin:0">${id?"Editar":"Novo"} · ${esc(tb.icon)} ${esc(tb.nome)}</h3>
- <div class="lbl">TIPO DE ANÚNCIO</div>
- <input type="hidden" id="av_sub" value="${esc(sub)}">
- <div class="type-grid" id="av_sub_btns">
-  ${tabs.map(t=>`<button type="button" class="urg-opt ${sub===t.id?"sel-tipo":""}" data-subv="${esc(t.id)}">${esc(t.icon)} ${esc(t.nome)}</button>`).join("")}
- </div>
-
+ $("#mb").innerHTML=`<h3 style="margin:0">${id?"Editar":"Novo"} · Aviso</h3>
  <div class="lbl">GRAVIDADE (LUZ ACESA AO EXIBIR PARA A PESSOA)</div>
  <input type="hidden" id="av_urg" value="${esc(urgSel)}">
  <div class="urg-grid" id="av_urg_btns">
@@ -925,7 +948,7 @@ function openAvisoForm(id){
  </div>
 
  <label>Título
-  <input id="av_mot" placeholder="Digite o título do anúncio…" value="${esc(it.motivo||"")}" autocomplete="off">
+  <input id="av_mot" placeholder="Digite o título do aviso…" value="${esc(it.motivo||"")}" autocomplete="off">
  </label>
 
  <label>Mensagem
@@ -940,13 +963,6 @@ function openAvisoForm(id){
 
  $("#md").style.display="flex";
  $("#cx").onclick=closeM;
- $("#av_sub_btns").onclick=e=>{
-  const btn=e.target.closest("[data-subv]");if(!btn)return;
-  const v=btn.dataset.subv;$("#av_sub").value=v;
-  $("#av_sub_btns").querySelectorAll(".urg-opt").forEach(x=>x.className="urg-opt"+(x.dataset.subv===v?" sel-tipo":""));
-  const info=avTabInfo(v);
-  $("#mb h3").textContent=`${id?"Editar":"Novo"} · ${info.icon} ${info.nome}`;
- };
  $("#av_urg_btns").onclick=e=>{
   const btn=e.target.closest("[data-urgv]");if(!btn)return;
   const v=btn.dataset.urgv;$("#av_urg").value=v;
@@ -959,12 +975,12 @@ function openAvisoForm(id){
   $("#av_box_users").style.display=v==="usuarios"?"":"none";
  };
  $("#sv").onclick=async()=>{
-  const subSel=$("#av_sub").value||sub,motivo=$("#av_mot").value.trim(),texto=$("#av_txt").value.trim(),urgencia=$("#av_urg").value||"verde",destinoTipo=$("#av_dest").value,ativo=$("#av_ativo").checked;
+  const motivo=$("#av_mot").value.trim(),texto=$("#av_txt").value.trim(),urgencia=$("#av_urg").value||"verde",destinoTipo=$("#av_dest").value,ativo=$("#av_ativo").checked;
   const destinoCargos=destinoTipo==="cargos"?marcados("av_cg"):[];
   const destinoLados=destinoTipo==="lados"?marcados("av_ld"):[];
   const destinoUsers=destinoTipo==="usuarios"?marcados("av_us"):[];
   if(!motivo)return $("#er").textContent="Preencha o título.";
-  if(!texto)return $("#er").textContent="Escreva o texto do anúncio.";
+  if(!texto)return $("#er").textContent="Escreva o texto do aviso.";
   if(destinoTipo==="cargos"&&!destinoCargos.length)return $("#er").textContent="Selecione pelo menos um grupo.";
   if(destinoTipo==="lados"&&!destinoLados.length)return $("#er").textContent="Selecione pelo menos um lado.";
   if(destinoTipo==="usuarios"&&!destinoUsers.length)return $("#er").textContent="Selecione pelo menos uma pessoa.";
@@ -972,7 +988,6 @@ function openAvisoForm(id){
   try{
    const docId=id||crypto.randomUUID();
    const o={
-    subaba:subSel,
     motivo,
     texto,
     urgencia,
@@ -981,46 +996,17 @@ function openAvisoForm(id){
     destinoLados,
     destinoUsers,
     ativo,
+    recebidos:it.recebidos||{},
     criadoEm:it.criadoEm||new Date().toISOString(),
     criadoPor:it.criadoPor||me.id,
     criadoPorNome:it.criadoPorNome||me.nome
    };
    if(await save("avisos",docId,o)){
     S.avisos=[...S.avisos.filter(x=>x.id!==docId),{id:docId,...o}];
-    avSub=subSel;
     const md=$("#md");if(md)md.style.display="none";alertOpen=false;if(me)render();
     toast("Aviso salvo!");
    }
   }catch(e){$("#er").textContent="Erro ao salvar: "+e.message}
-  $("#sv").disabled=false;
- };
-}
-
-function openNovaSubAba(){
- if(!isOwner())return;
- $("#mb").innerHTML=`<h3 style="margin:0">+ Nova sub-aba em Avisos</h3>
- <label>Nome da sub-aba<input id="av_st_nome" placeholder="Ex.: Eventos, Regras, Escalas…"></label>
- <label>Ícone (emoji opcional)<input id="av_st_icon" value="📌" maxlength="4" style="width:90px"></label>
- <div class="err" id="er"></div>
- <div class="row" style="margin-top:14px"><button class="pri" id="sv">Criar sub-aba</button><button id="cx">Cancelar</button></div>`;
- $("#md").style.display="flex";
- $("#cx").onclick=closeM;
- $("#av_st_nome").focus();
- $("#sv").onclick=async()=>{
-  const nome=$("#av_st_nome").value.trim(),icon=($("#av_st_icon").value.trim()||"📌");
-  if(!nome)return $("#er").textContent="Digite o nome da nova sub-aba.";
-  if(avAllTabs().some(t=>t.nome.toLowerCase()===nome.toLowerCase()))return $("#er").textContent="Já existe uma sub-aba com esse nome.";
-  $("#sv").disabled=true;
-  try{
-   const id="sub-"+(slug(nome)||crypto.randomUUID().slice(0,8));
-   const o={nome,icon,ord:Date.now()};
-   if(await save("avisos_tabs",id,o)){
-    S.avisos_tabs=[...S.avisos_tabs.filter(x=>x.id!==id),{id,...o}];
-    avSub=id;
-    const md=$("#md");if(md)md.style.display="none";alertOpen=false;if(me)render();
-    toast("Sub-aba criada: "+nome);
-   }
-  }catch(e){$("#er").textContent="Erro: "+e.message}
   $("#sv").disabled=false;
  };
 }
@@ -1030,7 +1016,6 @@ async function avAct(cmd,b){
  const[k,id]=cmd.split("|");
  if(k==="new")return openAvisoForm();
  if(k==="edit")return openAvisoForm(id);
- if(k==="addtab")return openNovaSubAba();
  if(k==="toggle"){
   const a=S.avisos.find(x=>x.id===id);if(!a)return;
   const{id:_i,...r}=a;const novo={...r,ativo:a.ativo===false};
@@ -1043,20 +1028,14 @@ async function avAct(cmd,b){
   await db.collection("avisos").doc(id).delete();
   S.avisos=S.avisos.filter(x=>x.id!==id);
   audit("excluiu","avisos",old||{},"",old);
-  render();return;
- }
- if(k==="deltab"){
-  if(!arm(b))return;
-  const tb=S.avisos_tabs.find(x=>x.id===id);
-  for(const a of S.avisos.filter(x=>x.subaba===id)){
-   const{id:aid,...r}=a;await db.collection("avisos").doc(aid).set({...r,subaba:"anuncio"});a.subaba="anuncio";
-  }
-  await db.collection("avisos_tabs").doc(id).delete();
-  S.avisos_tabs=S.avisos_tabs.filter(x=>x.id!==id);
-  if(tb)audit("excluiu","avisos_tabs",tb,"",tb);
-  avSub="anuncio";render();toast("Sub-aba excluída");
+  render();
  }
 }
+
+document.addEventListener("click",e=>{
+ const recBtn=e.target.closest("button[data-avrec]");
+ if(recBtn)confirmarRecebimentoAviso(recBtn.dataset.avrec);
+});
 
 function listView(col){if(col==="avisos")return avisosView();if(col==="ideias_rp")return ideiasView();if(col==="families"&&famSub==="novas"&&can("novas"))return famBar()+entView();if(col==="rps")return rpsView();if(col==="entradas")return entView();if(col==="spawns")return spawnView();if(col==="dominas"&&domSub==="vencedores")return domWinView();if(col==="relat")return relView();if(col==="bkp")return bkView();if(col==="audit")return audView();const c=CFG[col],rows=[...S[col]].sort(col==="families"?famSort:col==="locais"?mapSort:c.sort).filter(x=>!gq||rowTxt(col,x).includes(gq.toLowerCase().trim())).filter(x=>col!=="users"||isOwner()||cargoKey(x)!=="owner"),ed=can(c.perm);
  return`<div class="row" style="margin-top:12px"><h2 style="margin:0;font-size:18px">${c.title||c.t+"s"} <span class="mut">(${rows.length})</span></h2><span class="sp"></span>${col==="families"?famSel():col==="locais"?mapSel():""}${ed?`<button class="pri" data-n="${col}">+ Novo</button>`:""}</div>
@@ -1114,7 +1093,7 @@ function login(a){login0(a);const card=a.firstElementChild;if(!card||card.classL
 document.addEventListener("change",e=>{const id0=e.target.id;if(e.target.classList&&e.target.classList.contains("prx")){const rw=e.target.closest(".prr");rw.querySelector(".prd").style.display=e.target.value==="Sim"?"":"none"}if(e.target.classList&&e.target.classList.contains("prt")){const rw=e.target.closest(".prr");rw.querySelector(".prv").style.display=e.target.value==="dinheiro"?"":"none"}if(e.target.dataset&&e.target.dataset.fp){const fl=e.target.files[0];if(fl)fotoFile(fl,u=>{$("#f_foto").value=u;const pv=$("#f_foto_p");pv.src=u;pv.style.display=""})}if(["rtp","rpa","rpb","rpl"].includes(id0)){const k={rtp:"t",rpa:"a",rpb:"b",rpl:"l"}[id0];rp[k]=id0==="rpl"?e.target.value:(e.target.value||rp[k]);render()}if(id0==="au"||id0==="ac"){au[id0==="au"?"u":"c"]=e.target.value;$("#al").innerHTML=audRows()}if(e.target.id==="rord"){rq.ord=e.target.value;$("#rl").innerHTML=rpsCards()}if(["id_fdias","id_ford","id_fcat","id_fst"].includes(e.target.id)){idq[{id_fdias:"dias",id_ford:"ord",id_fcat:"cat",id_fst:"st"}[e.target.id]]=e.target.value;ideiaAtualizaLista()}if(e.target.id==="fso"){fso=e.target.value;render()}if(e.target.id==="mso"){mso=e.target.value;render()}});
 document.addEventListener("input",e=>{const t=e.target;if(t.id==="rq"){rq.q=t.value;$("#rl").innerHTML=rpsCards()}else if(t.id==="rf"){rq.f=t.value;$("#rl").innerHTML=rpsCards()}else if(t.id==="id_fq"){idq.q=t.value;ideiaAtualizaLista()}else if(t.dataset&&t.dataset.emot!==undefined){nentTxt[t.dataset.emot]=t.value}else if(t.id==="aq"){au.q=t.value;$("#al").innerHTML=audRows()}else if(t.id==="spq"){spq.q=t.value;$("#spl").innerHTML=spawnList()}else if(t.dataset&&t.dataset.fu!==undefined){const u=t.value.trim();$("#f_foto").value=u;const pv=$("#f_foto_p");pv.src=u;pv.style.display=u?"":"none"}else if(t.id==="gs"){gq=t.value;$("#gsr").innerHTML=gq?searchRes():"";if(!["painel","rps","relat","bkp","audit","avisos","ideias_rp"].includes(tab))$("#lv").innerHTML=listView(tab)}else if(t.classList.contains("fq")){const q0=t.value.toLowerCase();document.querySelectorAll(t.dataset.t+" [data-q]").forEach(r=>{r.style.display=r.dataset.q.includes(q0)?"":"none"})}});
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
- if(d.spnew){spNovaCat()}else if(d.spdel){spExcluirCat(b)}else if(d.ia){$("#"+d.ia).insertAdjacentHTML("beforeend",itRow())}else if(d.ir){b.closest(".itr").remove()}else if(d.pa){$("#pd_l"+d.pa).insertAdjacentHTML("beforeend",prRow())}else if(d.pr){b.closest(".prr").remove()}else if(d.rf){curFotos=curFotos.filter(x=>x!==d.rf);$("#fl").innerHTML=fotosHtml()}else if(d.rt){rq.t=d.rt;render()}else if(d.ov){opn[d.ov]=!opn[d.ov];$("#rl").innerHTML=rpsCards()}else if(d.dl!==undefined){dl=d.dl;render()}else if(d.rg){relAct(d.rg,b)}else if(d.bk){bkAct(d.bk,b)}else if(d.rs){rq.l=d.rs==="all"?"":d.rs;render()}else if(d.rl){setLados(LADOS.filter(x=>x!==d.rl))}else if(d.al){const v0=$("#nl").value.trim();if(v0&&!LADOS.includes(v0))setLados([...LADOS,v0])}else if(d.eok){if(arm(b))approveEntrada(d.eok)}else if(d.enc){nentOpen.add(d.enc);refreshEnt()}else if(d.ecn){nentOpen.delete(d.ecn);delete nentTxt[d.ecn];refreshEnt()}else if(d.esm){const ta=[...document.querySelectorAll("textarea[data-emot]")].find(t=>t.dataset.emot===d.esm),mt=((ta&&ta.value)||nentTxt[d.esm]||"").trim();if(!mt)return toast("Informe o motivo da não entrega");naoEntregue(d.esm,mt)}else if(d.ent){const[a1,b1]=d.ent.split("|");markEnt(a1,b1,"entregue")}else if(d.spc!==undefined){spq.c=d.spc;$("#lv").innerHTML=spawnView()}else if(d.fo){const c0=$("#"+d.fo+"_c");if(c0)c0.style.display="";b.style.display="none"}else if(d.sr){const[k0,i0]=d.sr.split("|");gq="";const gs=$("#gs");if(gs)gs.value="";const gr=$("#gsr");if(gr)gr.innerHTML="";openSum(k0,i0)}else if(d.fsub){famSub=d.fsub;$("#lv").innerHTML=listView(tab)}else if(d.avsub){avSub=d.avsub;$("#lv").innerHTML=listView(tab)}else if(d.av){avAct(d.av,b)}else if(d.dsub){domSub=d.dsub;$("#lv").innerHTML=listView(tab)}else if(d.pod){openPodio(d.pod)}else if(d.trm){markRemovido(d.trm)}else if(d.tg){showFree=!showFree;$("#lv").innerHTML=listView(tab)}else if(d.t){tab=d.t;render()}else if(d.n)openForm(d.n);else if(d.e)openForm(...d.e.split("|"));
+ if(d.spnew){spNovaCat()}else if(d.spdel){spExcluirCat(b)}else if(d.ia){$("#"+d.ia).insertAdjacentHTML("beforeend",itRow())}else if(d.ir){b.closest(".itr").remove()}else if(d.pa){$("#pd_l"+d.pa).insertAdjacentHTML("beforeend",prRow())}else if(d.pr){b.closest(".prr").remove()}else if(d.rf){curFotos=curFotos.filter(x=>x!==d.rf);$("#fl").innerHTML=fotosHtml()}else if(d.rt){rq.t=d.rt;render()}else if(d.ov){opn[d.ov]=!opn[d.ov];$("#rl").innerHTML=rpsCards()}else if(d.dl!==undefined){dl=d.dl;render()}else if(d.rg){relAct(d.rg,b)}else if(d.bk){bkAct(d.bk,b)}else if(d.rs){rq.l=d.rs==="all"?"":d.rs;render()}else if(d.rl){setLados(LADOS.filter(x=>x!==d.rl))}else if(d.al){const v0=$("#nl").value.trim();if(v0&&!LADOS.includes(v0))setLados([...LADOS,v0])}else if(d.eok){if(arm(b))approveEntrada(d.eok)}else if(d.enc){nentOpen.add(d.enc);refreshEnt()}else if(d.ecn){nentOpen.delete(d.ecn);delete nentTxt[d.ecn];refreshEnt()}else if(d.esm){const ta=[...document.querySelectorAll("textarea[data-emot]")].find(t=>t.dataset.emot===d.esm),mt=((ta&&ta.value)||nentTxt[d.esm]||"").trim();if(!mt)return toast("Informe o motivo da não entrega");naoEntregue(d.esm,mt)}else if(d.ent){const[a1,b1]=d.ent.split("|");markEnt(a1,b1,"entregue")}else if(d.spc!==undefined){spq.c=d.spc;$("#lv").innerHTML=spawnView()}else if(d.fo){const c0=$("#"+d.fo+"_c");if(c0)c0.style.display="";b.style.display="none"}else if(d.sr){const[k0,i0]=d.sr.split("|");gq="";const gs=$("#gs");if(gs)gs.value="";const gr=$("#gsr");if(gr)gr.innerHTML="";openSum(k0,i0)}else if(d.fsub){famSub=d.fsub;$("#lv").innerHTML=listView(tab)}else if(d.av){avAct(d.av,b)}else if(d.dsub){domSub=d.dsub;$("#lv").innerHTML=listView(tab)}else if(d.pod){openPodio(d.pod)}else if(d.trm){markRemovido(d.trm)}else if(d.tg){showFree=!showFree;$("#lv").innerHTML=listView(tab)}else if(d.t){tab=d.t;render()}else if(d.n)openForm(d.n);else if(d.e)openForm(...d.e.split("|"));
  else if(d.d){if(d.d.startsWith("families|")){askMotivo(d.d.split("|")[1]);return}if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="Confirmar?";setTimeout(()=>{b.dataset.arm="";b.textContent="Excluir"},3000);return}
   const[c,id]=d.d.split("|");if(c==="users"&&id===me.id)return alert("Você não pode excluir o próprio acesso.");if(c==="spawns"&&!isOwner())return;if(c==="users"){const u0=U(id);if(u0&&cargoKey(u0)==="owner"&&!isOwner())return;if(u0?.uid)api("delete",{uid:u0.uid}).catch(()=>{})}{const old=S[c].find(x=>x.id===id);db.collection(c).doc(id).delete().then(async()=>{if(c==="dominas"){for(const t of S.temp.filter(t=>t.domId===id||t.id==="dom-"+id))await db.collection("temp").doc(t.id).delete()}audit("excluiu",c,old||{},"",old)}).catch(x=>alert("Erro: "+(x.message||x.code)))}}});
 
