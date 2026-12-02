@@ -147,7 +147,7 @@ html,body{background:#fff!important;color:#111;min-height:0}body::before,body::a
 .av-chk-item:hover{border-color:var(--pk)}
 .av-chk-item input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--pk)}
 .av-chk-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:560px){.urg-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.urg-grid,.type-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -797,11 +797,18 @@ document.addEventListener("click",e=>{const b=e.target.closest("button[data-idr]
 
 
 /* ---------- Avisos (Owner) ---------- */
+const AV_TIPOS=[
+ {id:"rp",nome:"RP",icon:"🎬"},
+ {id:"aviso",nome:"Aviso",icon:"🛑"},
+ {id:"atualizacao",nome:"Atualização",icon:"⚡"},
+ {id:"outros",nome:"Outros",icon:"📌"}
+];
 const AV_URG={
  verde:{label:"Normal",cor:"#22e57a",cls:"urg-verde",card:"av-card-verde"},
  amarelo:{label:"Médio",cor:"#ffd026",cls:"urg-amarelo",card:"av-card-amarelo"},
  vermelho:{label:"Grave",cor:"#ff3b4e",cls:"urg-vermelho",card:"av-card-vermelho"}
 };
+const avTipoInfo=id=>AV_TIPOS.find(t=>t.id===id)||AV_TIPOS[1];
 
 const avAlignedChecks=(cls,lista,sel)=>`<div class="av-chk-grid">${lista.map(([v,t])=>`<label class="av-chk-item" title="${esc(t)}"><input type="checkbox" class="${cls}" value="${esc(v)}"${(sel||[]).includes(v)?" checked":""}><span>${esc(t)}</span></label>`).join("")||'<span class="mut">Nenhum item disponível</span>'}</div>`;
 
@@ -849,16 +856,10 @@ function avisosLoginHtml(){
  const L=avisosLoginList();
  if(!L.length)return"";
  return L.map(a=>{
-  const u=AV_URG[a.urgencia]||AV_URG.verde;
+  const u=AV_URG[a.urgencia]||AV_URG.verde,tp=avTipoInfo(a.tipoAviso);
   const dt=a.criadoEm?new Date(a.criadoEm).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
-  return`<div class="card al ${u.card}"><div class="row"><span class="urg-light ${u.cls}" title="Gravidade: ${esc(u.label)}"></span><b>${esc(a.motivo||"Aviso")}</b><span class="tag" style="color:${u.cor};border-color:${u.cor}">${esc(u.label)}</span><span class="sp"></span>${dt?`<span class="mut" style="font-size:12px">📅 ${esc(dt)}</span>`:""}</div><p style="white-space:pre-wrap;margin:10px 0 6px">${esc(a.texto||"")}</p><div class="mut" style="font-size:12px">👥 ${esc(avDestLabel(a))}${a.criadoPorNome?" · Por "+esc(a.criadoPorNome):""}</div><div class="row" style="margin-top:10px"><button class="sm pri" data-avrec="${esc(a.id)}">✓ Recebido</button></div></div>`;
+  return`<div class="card al ${u.card}"><div class="row"><span class="urg-light ${u.cls}" title="Gravidade: ${esc(u.label)}"></span><b>${esc(a.motivo||tp.nome)}</b>${tag(tp.icon+" "+tp.nome,"tk")}<span class="tag" style="color:${u.cor};border-color:${u.cor}">${esc(u.label)}</span><span class="sp"></span>${dt?`<span class="mut" style="font-size:12px">📅 ${esc(dt)}</span>`:""}</div><p style="white-space:pre-wrap;margin:10px 0 6px">${esc(a.texto||"")}</p><div class="mut" style="font-size:12px">👥 ${esc(avDestLabel(a))}${a.criadoPorNome?" · Por "+esc(a.criadoPorNome):""}</div><div class="row" style="margin-top:10px"><button class="sm pri" data-avrec="${esc(a.id)}">✓ Recebido</button></div></div>`;
  }).join("");
-}
-
-function avRecebidosHtml(a){
- const rec=avRecebidosList(a);
- if(!rec.length)return'<div class="mut" style="font-size:12px;margin-top:8px">✓ Recebimentos comprovados: nenhum ainda</div>';
- return`<div class="mut" style="font-size:12px;margin-top:8px">✓ Recebimentos comprovados (${rec.length}): ${rec.map(r=>`<span class="tag tc">${esc(r.nome)} · ${esc(fmtDT(r.em))}</span>`).join(" ")}</div>`;
 }
 
 function avRecebidosList(a){
@@ -869,10 +870,16 @@ function avRecebidosList(a){
  }).sort((x,y)=>(x.em||"").localeCompare(y.em||""));
 }
 
+function avRecebidosHtml(a){
+ const rec=avRecebidosList(a);
+ if(!rec.length)return'<div class="mut" style="font-size:12px;margin-top:8px">✓ Recebimentos comprovados: nenhum ainda</div>';
+ return`<div class="mut" style="font-size:12px;margin-top:8px">✓ Recebimentos comprovados (${rec.length}): ${rec.map(r=>`<span class="tag tc">${esc(r.nome)} · ${esc(fmtDT(r.em))}</span>`).join(" ")}</div>`;
+}
+
 function avCardHtml(a){
- const u=AV_URG[a.urgencia]||AV_URG.verde,ativo=a.ativo!==false;
+ const u=AV_URG[a.urgencia]||AV_URG.verde,tp=avTipoInfo(a.tipoAviso),ativo=a.ativo!==false;
  const dt=a.criadoEm?new Date(a.criadoEm).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"—";
- return`<div class="card ${ativo?u.card:""}"><div class="row"><span class="urg-light ${u.cls}" title="Gravidade: ${esc(u.label)}"></span><b>${esc(a.motivo||"Aviso")}</b><span class="tag" style="color:${u.cor};border-color:${u.cor}">${esc(u.label)}</span>${ativo?'<span class="tag tc">● Ativo no login</span>':'<span class="tag">Oculto no login</span>'}<span class="sp"></span><span class="mut" style="font-size:12px">📅 ${esc(dt)}</span></div>
+ return`<div class="card ${ativo?u.card:""}"><div class="row"><span class="urg-light ${u.cls}" title="Gravidade: ${esc(u.label)}"></span><b>${esc(a.motivo||tp.nome)}</b>${tag(tp.icon+" "+tp.nome,"tk")}<span class="tag" style="color:${u.cor};border-color:${u.cor}">${esc(u.label)}</span>${ativo?'<span class="tag tc">● Ativo no login</span>':'<span class="tag">Oculto no login</span>'}<span class="sp"></span><span class="mut" style="font-size:12px">📅 ${esc(dt)}</span></div>
  <p style="white-space:pre-wrap;margin:10px 0 6px">${esc(a.texto||"")}</p>
  <div class="mut" style="font-size:12px">👥 Aparece para: <b style="color:var(--tx)">${esc(avDestLabel(a))}</b>${a.criadoPorNome?" · Criado por "+esc(a.criadoPorNome):""}</div>
  ${avRecebidosHtml(a)}
@@ -882,7 +889,7 @@ function avCardHtml(a){
 function avisosView(){
  if(!isOwner())return"";
  const lista=[...S.avisos].sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""));
- return`<div class="row" style="margin-top:12px"><h2 style="margin:0">Avisos</h2><span class="tag">${lista.length}</span><span class="sp"></span><button class="pri" data-av="new">+ Criar Aviso</button></div>
+ return`<div class="row" style="margin-top:12px"><h2 style="margin:0">Avisos</h2><span class="tag">${lista.length}</span><span class="sp"></span><button class="pri" data-av="new">Criar</button></div>
  <div style="margin-top:6px">${lista.map(avCardHtml).join("")||'<div class="card mut">Nenhum aviso cadastrado ainda.</div>'}</div>`;
 }
 
@@ -912,7 +919,8 @@ async function confirmarRecebimentoAviso(id){
 
 function openAvisoForm(id){
  if(!isOwner())return;
- const it=id?(S.avisos.find(x=>x.id===id)||{}):{urgencia:"verde",destinoTipo:"todos",ativo:true};
+ const it=id?(S.avisos.find(x=>x.id===id)||{}):{tipoAviso:"aviso",urgencia:"verde",destinoTipo:"todos",ativo:true};
+ const tipoSel=it.tipoAviso||"aviso";
  const urgSel=it.urgencia||"verde";
  const destTipo=it.destinoTipo||"todos";
  const cargosLista=Object.entries(CARGOS_FIXOS).filter(([k])=>k!=="owner").map(([k,c])=>[k,c.nome]);
@@ -920,6 +928,12 @@ function openAvisoForm(id){
  const usersLista=[...S.users].sort((a,b)=>(a.nome||"").localeCompare(b.nome||"","pt-BR")).map(u=>[u.id,u.nome+" · "+cargoShow(u).nome]);
 
  $("#mb").innerHTML=`<h3 style="margin:0">${id?"Editar":"Novo"} · Aviso</h3>
+ <div class="lbl">TIPO</div>
+ <input type="hidden" id="av_tipo" value="${esc(tipoSel)}">
+ <div class="type-grid" id="av_tipo_btns" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+  ${AV_TIPOS.map(t=>`<button type="button" class="urg-opt ${tipoSel===t.id?"sel-tipo":""}" data-tpav="${esc(t.id)}">${esc(t.icon)} ${esc(t.nome)}</button>`).join("")}
+ </div>
+
  <div class="lbl">GRAVIDADE (LUZ ACESA AO EXIBIR PARA A PESSOA)</div>
  <input type="hidden" id="av_urg" value="${esc(urgSel)}">
  <div class="urg-grid" id="av_urg_btns">
@@ -963,6 +977,11 @@ function openAvisoForm(id){
 
  $("#md").style.display="flex";
  $("#cx").onclick=closeM;
+ $("#av_tipo_btns").onclick=e=>{
+  const btn=e.target.closest("[data-tpav]");if(!btn)return;
+  const v=btn.dataset.tpav;$("#av_tipo").value=v;
+  $("#av_tipo_btns").querySelectorAll(".urg-opt").forEach(x=>x.className="urg-opt"+(x.dataset.tpav===v?" sel-tipo":""));
+ };
  $("#av_urg_btns").onclick=e=>{
   const btn=e.target.closest("[data-urgv]");if(!btn)return;
   const v=btn.dataset.urgv;$("#av_urg").value=v;
@@ -975,7 +994,7 @@ function openAvisoForm(id){
   $("#av_box_users").style.display=v==="usuarios"?"":"none";
  };
  $("#sv").onclick=async()=>{
-  const motivo=$("#av_mot").value.trim(),texto=$("#av_txt").value.trim(),urgencia=$("#av_urg").value||"verde",destinoTipo=$("#av_dest").value,ativo=$("#av_ativo").checked;
+  const tipoAviso=$("#av_tipo").value||"aviso",motivo=$("#av_mot").value.trim(),texto=$("#av_txt").value.trim(),urgencia=$("#av_urg").value||"verde",destinoTipo=$("#av_dest").value,ativo=$("#av_ativo").checked;
   const destinoCargos=destinoTipo==="cargos"?marcados("av_cg"):[];
   const destinoLados=destinoTipo==="lados"?marcados("av_ld"):[];
   const destinoUsers=destinoTipo==="usuarios"?marcados("av_us"):[];
@@ -988,6 +1007,7 @@ function openAvisoForm(id){
   try{
    const docId=id||crypto.randomUUID();
    const o={
+    tipoAviso,
     motivo,
     texto,
     urgencia,
