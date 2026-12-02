@@ -131,13 +131,23 @@ html,body{background:#fff!important;color:#111;min-height:0}body::before,body::a
 .urg-verde{background:#22e57a;box-shadow:0 0 10px #22e57a,0 0 20px #22e57a88}
 .urg-amarelo{background:#ffd026;box-shadow:0 0 10px #ffd026,0 0 20px #ffd02688}
 .urg-vermelho{background:#ff3b4e;box-shadow:0 0 12px #ff3b4e,0 0 24px #ff3b4eaa}
-.urg-opt{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--bd);background:#17131e;color:var(--tx);cursor:pointer;font-size:13px;font-weight:600;transition:.15s}
+.urg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.type-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:6px}
+.urg-opt{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--bd);background:#17131e;color:var(--tx);cursor:pointer;font-size:13px;font-weight:600;text-align:center;transition:.15s}
+.urg-opt:hover{border-color:var(--pk)}
+.urg-opt.sel-tipo{border-color:var(--pk);background:color-mix(in srgb,var(--pk) 18%,transparent);box-shadow:0 0 14px #ff1fa833;color:#fff}
 .urg-opt.sel-verde{border-color:#22e57a;background:#22e57a22;box-shadow:0 0 14px #22e57a33}
 .urg-opt.sel-amarelo{border-color:#ffd026;background:#ffd02622;box-shadow:0 0 14px #ffd02633}
 .urg-opt.sel-vermelho{border-color:#ff3b4e;background:#ff3b4e22;box-shadow:0 0 14px #ff3b4e33}
 .av-card-verde{border-color:#22e57a66!important;box-shadow:0 0 24px #22e57a14}
 .av-card-amarelo{border-color:#ffd02666!important;box-shadow:0 0 24px #ffd02618}
 .av-card-vermelho{border-color:#ff3b4e88!important;box-shadow:0 0 28px #ff3b4e24}
+.av-chk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:8px 12px;margin-top:6px}
+.av-chk-item{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;background:#17131e;color:var(--tx);font-size:13px;cursor:pointer;min-height:38px}
+.av-chk-item:hover{border-color:var(--pk)}
+.av-chk-item input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--pk)}
+.av-chk-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:560px){.urg-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -787,9 +797,13 @@ document.addEventListener("click",e=>{const b=e.target.closest("button[data-idr]
 
 
 /* ---------- Avisos (Owner) ---------- */
-const AV_BASE_TABS=[{id:"anuncio",nome:"Anúncio",icon:"📢"},{id:"rp",nome:"RP",icon:"🎭"},{id:"atualizacoes",nome:"Atualizações",icon:"🚀"}];
+const AV_BASE_TABS=[
+ {id:"anuncio",nome:"Avisos",icon:"⚠️"},
+ {id:"rp",nome:"RP",icon:"🎬"},
+ {id:"atualizacoes",nome:"Atualizações",icon:"🚀"}
+];
 const AV_URG={
- verde:{label:"Aviso simples",cor:"#22e57a",cls:"urg-verde",card:"av-card-verde"},
+ verde:{label:"Normal",cor:"#22e57a",cls:"urg-verde",card:"av-card-verde"},
  amarelo:{label:"Médio",cor:"#ffd026",cls:"urg-amarelo",card:"av-card-amarelo"},
  vermelho:{label:"Grave",cor:"#ff3b4e",cls:"urg-vermelho",card:"av-card-vermelho"}
 };
@@ -797,17 +811,23 @@ let avSub="anuncio";
 const avAllTabs=()=>[...AV_BASE_TABS,...[...S.avisos_tabs].sort((a,b)=>(a.ord||0)-(b.ord||0)||(a.nome||"").localeCompare(b.nome||"","pt-BR")).map(x=>({id:x.id,nome:x.nome,icon:x.icon||"📌",custom:true}))];
 const avTabInfo=id=>avAllTabs().find(t=>t.id===id)||AV_BASE_TABS[0];
 
+const avAlignedChecks=(cls,lista,sel)=>`<div class="av-chk-grid">${lista.map(([v,t])=>`<label class="av-chk-item" title="${esc(t)}"><input type="checkbox" class="${cls}" value="${esc(v)}"${(sel||[]).includes(v)?" checked":""}><span>${esc(t)}</span></label>`).join("")||'<span class="mut">Nenhum item disponível</span>'}</div>`;
+
 function avDestLabel(a){
- if(a.destinoTipo==="todos")return"Todos os usuários";
+ if(a.destinoTipo==="todos"||!a.destinoTipo)return"Geral (todos os usuários)";
  if(a.destinoTipo==="cargos"){
   const nomes=(a.destinoCargos||[]).map(k=>(CARGOS_FIXOS[k]||{}).nome||k);
-  return nomes.length?"Cargos: "+nomes.join(", "):"Cargos selecionados";
+  return nomes.length?"Grupo: "+nomes.join(", "):"Grupo selecionado";
+ }
+ if(a.destinoTipo==="lados"){
+  const lados=a.destinoLados||[];
+  return lados.length?"Lados: "+lados.join(", "):"Lados selecionados";
  }
  if(a.destinoTipo==="usuarios"){
   const nomes=(a.destinoUsers||[]).map(id=>U(id)?.nome||"?");
   return nomes.length?"Pessoas: "+nomes.join(", "):"Pessoas selecionadas";
  }
- return"Todos";
+ return"Geral";
 }
 
 function avVisivelPara(a,u){
@@ -815,6 +835,7 @@ function avVisivelPara(a,u){
  if(cargoKey(u)==="owner")return true;
  if(a.destinoTipo==="todos"||!a.destinoTipo)return true;
  if(a.destinoTipo==="cargos")return(a.destinoCargos||[]).includes(cargoKey(u));
+ if(a.destinoTipo==="lados")return!!u.lado&&(a.destinoLados||[]).includes(u.lado);
  if(a.destinoTipo==="usuarios")return(a.destinoUsers||[]).includes(u.id);
  return false;
 }
@@ -830,14 +851,14 @@ function avisosLoginHtml(){
  return L.map(a=>{
   const u=AV_URG[a.urgencia]||AV_URG.verde,tb=avTabInfo(a.subaba);
   const dt=a.criadoEm?new Date(a.criadoEm).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
-  return`<div class="card al ${u.card}"><div class="row"><span class="urg-light ${u.cls}" title="Gravidade: ${esc(u.label)}"></span><b>${esc(a.motivo||tb.nome)}</b>${tag(tb.icon+" "+tb.nome,"tk")}<span class="tag" style="color:${u.cor};border-color:${u.cor}">${esc(u.label)}</span><span class="sp"></span>${dt?`<span class="mut" style="font-size:12px">📅 ${esc(dt)}</span>`:""}</div><p style="white-space:pre-wrap;margin:10px 0 6px">${esc(a.texto||"")}</p><div class="mut" style="font-size:12px">Para: ${esc(avDestLabel(a))}${a.criadoPorNome?" · Por "+esc(a.criadoPorNome):""}</div></div>`;
+  return`<div class="card al ${u.card}"><div class="row"><span class="urg-light ${u.cls}" title="Gravidade: ${esc(u.label)}"></span><b>${esc(a.motivo||tb.nome)}</b>${tag(tb.icon+" "+tb.nome,"tk")}<span class="tag" style="color:${u.cor};border-color:${u.cor}">${esc(u.label)}</span><span class="sp"></span>${dt?`<span class="mut" style="font-size:12px">📅 ${esc(dt)}</span>`:""}</div><p style="white-space:pre-wrap;margin:10px 0 6px">${esc(a.texto||"")}</p><div class="mut" style="font-size:12px">👥 ${esc(avDestLabel(a))}${a.criadoPorNome?" · Por "+esc(a.criadoPorNome):""}</div></div>`;
  }).join("");
 }
 
 function avCardHtml(a){
  const u=AV_URG[a.urgencia]||AV_URG.verde,tb=avTabInfo(a.subaba),ativo=a.ativo!==false;
  const dt=a.criadoEm?new Date(a.criadoEm).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"—";
- return`<div class="card ${ativo?u.card:""}"><div class="row"><span class="urg-light ${u.cls}" title="Gravidade: ${esc(u.label)}"></span><b>${esc(a.motivo||tb.nome)}</b><span class="tag" style="color:${u.cor};border-color:${u.cor}">${esc(u.label)}</span>${ativo?'<span class="tag tc">● Ativo no login</span>':'<span class="tag">Oculto no login</span>'}<span class="sp"></span><span class="mut" style="font-size:12px">📅 ${esc(dt)}</span></div>
+ return`<div class="card ${ativo?u.card:""}"><div class="row"><span class="urg-light ${u.cls}" title="Gravidade: ${esc(u.label)}"></span><b>${esc(a.motivo||tb.nome)}</b>${tag(tb.icon+" "+tb.nome,"tk")}<span class="tag" style="color:${u.cor};border-color:${u.cor}">${esc(u.label)}</span>${ativo?'<span class="tag tc">● Ativo no login</span>':'<span class="tag">Oculto no login</span>'}<span class="sp"></span><span class="mut" style="font-size:12px">📅 ${esc(dt)}</span></div>
  <p style="white-space:pre-wrap;margin:10px 0 6px">${esc(a.texto||"")}</p>
  <div class="mut" style="font-size:12px">👥 Aparece para: <b style="color:var(--tx)">${esc(avDestLabel(a))}</b>${a.criadoPorNome?" · Criado por "+esc(a.criadoPorNome):""}</div>
  <div class="row" style="margin-top:10px"><button class="sm" data-av="toggle|${esc(a.id)}">${ativo?"Desativar popup":"Ativar popup"}</button><button class="sm" data-av="edit|${esc(a.id)}">Editar</button><button class="sm dng" data-av="del|${esc(a.id)}">Excluir</button></div></div>`;
@@ -849,7 +870,7 @@ function avisosView(){
  if(!tabs.find(t=>t.id===avSub))avSub=tabs[0].id;
  const curTab=avTabInfo(avSub);
  const lista=[...S.avisos].filter(a=>(a.subaba||"anuncio")===avSub).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""));
- const btnLabel=avSub==="anuncio"?"+ Novo Anúncio":avSub==="rp"?"+ Novo RP Diário":avSub==="atualizacoes"?"+ Nova Atualização":"+ Novo Registro";
+ const btnLabel=avSub==="anuncio"?"+ Novo Aviso":avSub==="rp"?"+ Novo RP":avSub==="atualizacoes"?"+ Nova Atualização":"+ Novo Registro";
  return`<div class="row" style="margin-top:12px"><h2 style="margin:0">Avisos</h2><span class="tag">${S.avisos.length} total</span><span class="sp"></span><button class="pri" data-av="new">${btnLabel}</button></div>
  <div class="row" style="margin-top:12px">${tabs.map(t=>`<button class="sm ${avSub===t.id?"on":""}" data-avsub="${esc(t.id)}">${esc(t.icon)} ${esc(t.nome)}</button>`).join("")}<button class="sm" data-av="addtab" title="Criar nova sub-aba" style="font-weight:700;padding:4px 11px">+ Nova sub-aba</button>${curTab.custom?`<button class="sm dng" data-av="deltab|${esc(curTab.id)}" title="Excluir esta sub-aba">Excluir sub-aba</button>`:""}</div>
  <div class="mut" style="font-size:12px;margin-top:8px">Os avisos ativos aparecem automaticamente na tela assim que os destinatários selecionados fizerem login.</div>
@@ -859,50 +880,73 @@ function avisosView(){
 function openAvisoForm(id){
  if(!isOwner())return;
  const it=id?(S.avisos.find(x=>x.id===id)||{}):{subaba:avSub,urgencia:"verde",destinoTipo:"todos",ativo:true};
- const sub=it.subaba||avSub;
+ let sub=it.subaba||avSub;
+ const tabs=avAllTabs();
+ if(!tabs.find(t=>t.id===sub))sub=tabs[0].id;
  const tb=avTabInfo(sub);
- const motivosSug=sub==="anuncio"?["Aviso Geral","Manutenção / Reinício","Regras e Condutas","Evento Especial","Reunião Obrigatória","Urgência Administrativa"]:sub==="rp"?["RP Diário","Trama Especial","Missão / Operação","Evento Narrativo"]:["Atualização do Painel","Novidade no Servidor","Correção de Bugs","Ajuste de Regras"];
  const urgSel=it.urgencia||"verde";
  const destTipo=it.destinoTipo||"todos";
  const cargosLista=Object.entries(CARGOS_FIXOS).filter(([k])=>k!=="owner").map(([k,c])=>[k,c.nome]);
- const usersLista=[...S.users].sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(u=>[u.id,u.nome+" ("+cargoShow(u).nome+")"]);
+ const ladosLista=LADOS.map(l=>[l,l]);
+ const usersLista=[...S.users].sort((a,b)=>(a.nome||"").localeCompare(b.nome||"","pt-BR")).map(u=>[u.id,u.nome+" · "+cargoShow(u).nome]);
 
  $("#mb").innerHTML=`<h3 style="margin:0">${id?"Editar":"Novo"} · ${esc(tb.icon)} ${esc(tb.nome)}</h3>
- <label>${sub==="anuncio"?"Motivo do anúncio":sub==="rp"?"Título / Tema do RP diário":"Título da atualização"}
-  <input id="av_mot" list="av_mots" placeholder="${sub==="anuncio"?"Selecione ou digite o motivo do anúncio…":sub==="rp"?"Ex.: Operação Porto Noturno":"Ex.: Atualização v2.4"}" value="${esc(it.motivo||"")}" autocomplete="off">
- </label>
- <datalist id="av_mots">${motivosSug.map(m=>`<option value="${esc(m)}">`).join("")}</datalist>
- <label>${sub==="rp"?"Desenvolvimento / Roteiro do RP diário":sub==="atualizacoes"?"Detalhes da atualização":"Mensagem do aviso"}
-  <textarea id="av_txt" rows="5" placeholder="Escreva aqui o conteúdo completo…">${esc(it.texto||"")}</textarea>
- </label>
- <div class="lbl">GRAVIDADE / URGÊNCIA (LUZ ACESA NO AVISO)</div>
- <input type="hidden" id="av_urg" value="${esc(urgSel)}">
- <div class="row" id="av_urg_btns" style="margin-top:4px">
-  <button type="button" class="urg-opt ${urgSel==="verde"?"sel-verde":""}" data-urgv="verde"><span class="urg-light urg-verde"></span> Verde · Aviso simples</button>
-  <button type="button" class="urg-opt ${urgSel==="amarelo"?"sel-amarelo":""}" data-urgv="amarelo"><span class="urg-light urg-amarelo"></span> Amarelo · Médio</button>
-  <button type="button" class="urg-opt ${urgSel==="vermelho"?"sel-vermelho":""}" data-urgv="vermelho"><span class="urg-light urg-vermelho"></span> Vermelho · Grave</button>
+ <div class="lbl">TIPO DE ANÚNCIO</div>
+ <input type="hidden" id="av_sub" value="${esc(sub)}">
+ <div class="type-grid" id="av_sub_btns">
+  ${tabs.map(t=>`<button type="button" class="urg-opt ${sub===t.id?"sel-tipo":""}" data-subv="${esc(t.id)}">${esc(t.icon)} ${esc(t.nome)}</button>`).join("")}
  </div>
- <label>Quem irá visualizar este aviso ao logar?
+
+ <div class="lbl">GRAVIDADE (LUZ ACESA AO EXIBIR PARA A PESSOA)</div>
+ <input type="hidden" id="av_urg" value="${esc(urgSel)}">
+ <div class="urg-grid" id="av_urg_btns">
+  <button type="button" class="urg-opt ${urgSel==="verde"?"sel-verde":""}" data-urgv="verde"><span class="urg-light urg-verde"></span> Normal</button>
+  <button type="button" class="urg-opt ${urgSel==="amarelo"?"sel-amarelo":""}" data-urgv="amarelo"><span class="urg-light urg-amarelo"></span> Médio</button>
+  <button type="button" class="urg-opt ${urgSel==="vermelho"?"sel-vermelho":""}" data-urgv="vermelho"><span class="urg-light urg-vermelho"></span> Grave</button>
+ </div>
+
+ <label>Destinatários (quem irá visualizar ao logar)
   <select id="av_dest">
-   <option value="todos"${destTipo==="todos"?" selected":""}>Todos os usuários do painel</option>
-   <option value="cargos"${destTipo==="cargos"?" selected":""}>Apenas cargos específicos</option>
-   <option value="usuarios"${destTipo==="usuarios"?" selected":""}>Apenas pessoas específicas</option>
+   <option value="todos"${destTipo==="todos"?" selected":""}>Geral (todos os usuários)</option>
+   <option value="cargos"${destTipo==="cargos"?" selected":""}>Grupo (por cargo)</option>
+   <option value="lados"${destTipo==="lados"?" selected":""}>Lados (Irmandade / Del Cartel)</option>
+   <option value="usuarios"${destTipo==="usuarios"?" selected":""}>Pessoas (selecionar usuários)</option>
   </select>
  </label>
+
  <div id="av_box_cargos" style="margin-top:8px;${destTipo==="cargos"?"":"display:none"}">
-  <fieldset><legend>Selecione os cargos</legend>${checks("av_cg",cargosLista,it.destinoCargos||[])}</fieldset>
+  <fieldset><legend>Selecione os grupos (cargos)</legend>${avAlignedChecks("av_cg",cargosLista,it.destinoCargos||[])}</fieldset>
+ </div>
+ <div id="av_box_lados" style="margin-top:8px;${destTipo==="lados"?"":"display:none"}">
+  <fieldset><legend>Selecione os lados</legend>${avAlignedChecks("av_ld",ladosLista,it.destinoLados||[])}</fieldset>
  </div>
  <div id="av_box_users" style="margin-top:8px;${destTipo==="usuarios"?"":"display:none"}">
-  <fieldset><legend>Selecione as pessoas</legend><div style="max-height:200px;overflow-y:auto">${checks("av_us",usersLista,it.destinoUsers||[])}</div></fieldset>
+  <fieldset><legend>Selecione as pessoas</legend><div style="max-height:210px;overflow-y:auto;padding-right:4px">${avAlignedChecks("av_us",usersLista,it.destinoUsers||[])}</div></fieldset>
  </div>
+
+ <label>Título
+  <input id="av_mot" placeholder="Digite o título do anúncio…" value="${esc(it.motivo||"")}" autocomplete="off">
+ </label>
+
+ <label>Mensagem
+  <textarea id="av_txt" rows="5" placeholder="Escreva aqui o conteúdo completo…">${esc(it.texto||"")}</textarea>
+ </label>
+
  <label style="display:flex;gap:8px;align-items:center;margin-top:12px">
-  <input type="checkbox" id="av_ativo" style="width:auto;margin:0"${it.ativo!==false?" checked":""}> Exibir automaticamente na tela ao logar
+  <input type="checkbox" id="av_ativo" style="width:16px;height:16px;margin:0;accent-color:var(--pk)"${it.ativo!==false?" checked":""}> Exibir automaticamente na tela ao logar
  </label>
  <div class="err" id="er"></div>
  <div class="row" style="margin-top:14px"><button class="pri" id="sv">Salvar</button><button id="cx">Cancelar</button></div>`;
 
  $("#md").style.display="flex";
  $("#cx").onclick=closeM;
+ $("#av_sub_btns").onclick=e=>{
+  const btn=e.target.closest("[data-subv]");if(!btn)return;
+  const v=btn.dataset.subv;$("#av_sub").value=v;
+  $("#av_sub_btns").querySelectorAll(".urg-opt").forEach(x=>x.className="urg-opt"+(x.dataset.subv===v?" sel-tipo":""));
+  const info=avTabInfo(v);
+  $("#mb h3").textContent=`${id?"Editar":"Novo"} · ${info.icon} ${info.nome}`;
+ };
  $("#av_urg_btns").onclick=e=>{
   const btn=e.target.closest("[data-urgv]");if(!btn)return;
   const v=btn.dataset.urgv;$("#av_urg").value=v;
@@ -911,26 +955,30 @@ function openAvisoForm(id){
  $("#av_dest").onchange=e=>{
   const v=e.target.value;
   $("#av_box_cargos").style.display=v==="cargos"?"":"none";
+  $("#av_box_lados").style.display=v==="lados"?"":"none";
   $("#av_box_users").style.display=v==="usuarios"?"":"none";
  };
  $("#sv").onclick=async()=>{
-  const motivo=$("#av_mot").value.trim(),texto=$("#av_txt").value.trim(),urgencia=$("#av_urg").value||"verde",destinoTipo=$("#av_dest").value,ativo=$("#av_ativo").checked;
+  const subSel=$("#av_sub").value||sub,motivo=$("#av_mot").value.trim(),texto=$("#av_txt").value.trim(),urgencia=$("#av_urg").value||"verde",destinoTipo=$("#av_dest").value,ativo=$("#av_ativo").checked;
   const destinoCargos=destinoTipo==="cargos"?marcados("av_cg"):[];
+  const destinoLados=destinoTipo==="lados"?marcados("av_ld"):[];
   const destinoUsers=destinoTipo==="usuarios"?marcados("av_us"):[];
-  if(!motivo)return $("#er").textContent="Preencha o motivo / título.";
-  if(!texto)return $("#er").textContent="Escreva o texto do aviso.";
-  if(destinoTipo==="cargos"&&!destinoCargos.length)return $("#er").textContent="Selecione pelo menos um cargo.";
+  if(!motivo)return $("#er").textContent="Preencha o título.";
+  if(!texto)return $("#er").textContent="Escreva o texto do anúncio.";
+  if(destinoTipo==="cargos"&&!destinoCargos.length)return $("#er").textContent="Selecione pelo menos um grupo.";
+  if(destinoTipo==="lados"&&!destinoLados.length)return $("#er").textContent="Selecione pelo menos um lado.";
   if(destinoTipo==="usuarios"&&!destinoUsers.length)return $("#er").textContent="Selecione pelo menos uma pessoa.";
   $("#sv").disabled=true;
   try{
    const docId=id||crypto.randomUUID();
    const o={
-    subaba:sub,
+    subaba:subSel,
     motivo,
     texto,
     urgencia,
     destinoTipo,
     destinoCargos,
+    destinoLados,
     destinoUsers,
     ativo,
     criadoEm:it.criadoEm||new Date().toISOString(),
@@ -939,6 +987,7 @@ function openAvisoForm(id){
    };
    if(await save("avisos",docId,o)){
     S.avisos=[...S.avisos.filter(x=>x.id!==docId),{id:docId,...o}];
+    avSub=subSel;
     const md=$("#md");if(md)md.style.display="none";alertOpen=false;if(me)render();
     toast("Aviso salvo!");
    }
