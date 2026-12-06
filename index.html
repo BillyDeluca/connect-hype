@@ -691,7 +691,6 @@ function openPhotoCropper(src, opts, onDone){
  const titulo = (opts && opts.title) || "Ajustar enquadramento da foto";
 
  const md = $("#md"), mb = $("#mb");
- const prevHtml = mb.innerHTML;
  const prevDisplay = md.style.display;
  const prevWide = mb.classList.contains("md-wide");
  const prevOnCx = $("#cx") ? $("#cx").onclick : null;
@@ -713,7 +712,12 @@ function openPhotoCropper(src, opts, onDone){
   computeBase();
 
   mb.classList.remove("md-wide");
-  mb.innerHTML = `<h3 style="margin:0">${esc(titulo)}</h3>
+  [...mb.children].forEach(ch=>{ if(ch.id!=="cr_overlay"){ ch.dataset.prevDisp = ch.style.display; ch.style.display = "none"; } });
+  const prevOv = $("#cr_overlay");
+  if(prevOv)prevOv.remove();
+  const ov = document.createElement("div");
+  ov.id = "cr_overlay";
+  ov.innerHTML = `<h3 style="margin:0">${esc(titulo)}</h3>
   <div class="mut" style="font-size:12.5px;margin-top:4px">Arraste a imagem dentro do retângulo e use o zoom para encaixar na miniatura.</div>
   <div class="crop-box">
    <div id="cr_stage" class="crop-stage" style="width:${cw}px;height:${ch}px;max-width:100%">
@@ -729,6 +733,7 @@ function openPhotoCropper(src, opts, onDone){
     <button type="button" class="sm" id="cr_cancel">Cancelar</button>
    </div>
   </div>`;
+  mb.appendChild(ov);
   md.style.display = "flex";
 
   const stage = $("#cr_stage"), imgEl = $("#cr_img"), zoomIn = $("#cr_zoom"), zVal = $("#cr_zval");
@@ -777,7 +782,9 @@ function openPhotoCropper(src, opts, onDone){
   };
 
   const restoreModal = ()=>{
-   mb.innerHTML = prevHtml;
+   const curOv = $("#cr_overlay");
+   if(curOv)curOv.remove();
+   [...mb.children].forEach(ch=>{ ch.style.display = ch.dataset.prevDisp || ""; delete ch.dataset.prevDisp; });
    md.style.display = prevDisplay || "none";
    if(prevWide)mb.classList.add("md-wide");
    if(prevOnCx && $("#cx"))$("#cx").onclick = prevOnCx;
