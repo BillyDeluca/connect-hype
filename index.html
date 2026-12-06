@@ -421,8 +421,26 @@ function openForm(col,id){if(col==="spawns"&&!isOwner())return;if(col==="entrada
    const pw=o.senha;delete o.senha;if(pw||!it.uid||it.login!==o.login){if(!pw)return $("#er").textContent="Defina uma senha (mín. 6 caracteres) para este login";try{o.uid=(await api("save",{login:o.login,senha:pw,uid:it.uid})).uid}catch(e){return $("#er").textContent=e.message}}else o.uid=it.uid}
   if(col==="dominas"){const domId=id||crypto.randomUUID(),atual=S.dominas.find(x=>x.id===domId);if(atual)["ent","podio","vencedores","premioVenc","temporario","dias","tempId"].forEach(k=>{if(atual[k]!==undefined)o[k]=atual[k]});
    if(!await save(col,domId,o))return;try{if(o.podio)await syncPodio(domId,o)}catch(e){alert("Dominas salvo, mas não foi possível atualizar os Produtos temporários: "+(e.message||e))}closeM();return}
-  if(await save(col,id||crypto.randomUUID(),o))closeM()}}
-async function save(col,id,o){try{const old=(S[col]||[]).find(x=>x.id===id);await db.collection(col).doc(id).set(o);audit(old?"editou":"criou",col,o,old?diff(old,o):"");return true}catch(e){alert("Não foi possível salvar: "+(e.message||e.code));return false}}
+  const docId=id||crypto.randomUUID();
+  if(await save(col,docId,o)){
+   S[col]=[...(S[col]||[]).filter(x=>x.id!==docId),{id:docId,...o}];
+   if(col==="spawns"){spq.c="";spq.q="";}
+   closeM();
+   if(tab===col&&$("#lv"))$("#lv").innerHTML=listView(tab);
+  }
+ }}
+async function save(col,id,o){
+ try{
+  const old=(S[col]||[]).find(x=>x.id===id);
+  await db.collection(col).doc(id).set(o);
+  S[col]=[...(S[col]||[]).filter(x=>x.id!==id),{id,...o}];
+  try{await audit(old?"editou":"criou",col,o,old?diff(old,o):"")}catch(_){}
+  return true;
+ }catch(e){
+  alert("Não foi possível salvar: "+(e.message||e.code));
+  return false;
+ }
+}
 
 const closeM=()=>{$("#mb").classList.remove("md-wide");$("#md").style.display="none";alertOpen=false;if(me)render()};
 
