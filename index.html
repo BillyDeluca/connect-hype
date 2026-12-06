@@ -421,12 +421,24 @@ function openForm(col,id){if(col==="spawns"&&!isOwner())return;if(col==="entrada
    const pw=o.senha;delete o.senha;if(pw||!it.uid||it.login!==o.login){if(!pw)return $("#er").textContent="Defina uma senha (mín. 6 caracteres) para este login";try{o.uid=(await api("save",{login:o.login,senha:pw,uid:it.uid})).uid}catch(e){return $("#er").textContent=e.message}}else o.uid=it.uid}
   if(col==="dominas"){const domId=id||crypto.randomUUID(),atual=S.dominas.find(x=>x.id===domId);if(atual)["ent","podio","vencedores","premioVenc","temporario","dias","tempId"].forEach(k=>{if(atual[k]!==undefined)o[k]=atual[k]});
    if(!await save(col,domId,o))return;try{if(o.podio)await syncPodio(domId,o)}catch(e){alert("Dominas salvo, mas não foi possível atualizar os Produtos temporários: "+(e.message||e))}closeM();return}
-  const docId=id||crypto.randomUUID();
-  if(await save(col,docId,o)){
+  const svBtn=$("#sv"),erEl=$("#er");
+  if(svBtn)svBtn.disabled=true;
+  if(erEl)erEl.textContent="";
+  try{
+   const docId=id||crypto.randomUUID();
+   const old=(S[col]||[]).find(x=>x.id===docId);
+   await db.collection(col).doc(docId).set(o);
    S[col]=[...(S[col]||[]).filter(x=>x.id!==docId),{id:docId,...o}];
+   try{await audit(old?"editou":"criou",col,o,old?diff(old,o):"")}catch(_){}
    if(col==="spawns"){spq.c="";spq.q="";}
    closeM();
    if(tab===col&&$("#lv"))$("#lv").innerHTML=listView(tab);
+   toast("Salvo com sucesso!");
+  }catch(err){
+   if(erEl)erEl.textContent="Erro ao salvar: "+(err.message||err.code||err);
+   else alert("Não foi possível salvar: "+(err.message||err.code||err));
+  }finally{
+   if($("#sv"))$("#sv").disabled=false;
   }
  }}
 async function save(col,id,o){
