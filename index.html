@@ -312,7 +312,11 @@ const CFG={
   {k:"lider",l:"Líder"},{k:"idl",l:"ID"},{k:"tel",l:"Telefone"},{k:"mapa",l:"Mapas disponíveis",t:"sel",o:mapFreeOpts},
   {k:"p1",l:"Produto 1",t:"sel",o:prodOpts},{k:"p2",l:"Produto 2",t:"sel",o:prodOpts}],
   h:["Ilegal","Família","Lado","Modelo","Produtos","Líder"],
-  r:f=>[`<b>${esc(f.tablet||"—")}</b>`,esc(f.nome),tag(f.lado,lc(f.lado)),tag(f.modelo,f.modelo==="Contrato"?"tc":"tk"),[f.p1,f.p2].filter(Boolean).map(n=>esc(n.split(" › ")[0])).join(", ")||"—",esc(f.lider)],sort:(a,b)=>(a.nome||"").localeCompare(b.nome||"")},
+  r:f=>[`<b>${esc(f.tablet||"—")}</b>`,esc(f.nome),tag(f.lado,lc(f.lado)),tag(f.modelo,f.modelo==="Contrato"?"tc":"tk"),[f.p1,f.p2].filter(Boolean).map(n=>esc(n.split(" › ")[0])).join(", ")||"—",
+   (()=>{const idL=String(f.idl||"").trim(),nmL=String(f.lider||"").trim();
+    if(!idL&&!nmL)return'<span class="mut">—</span>';
+    return`<div style="display:flex;align-items:baseline;gap:6px;white-space:nowrap">${idL?`<span class="mut" style="font-size:12px;font-variant-numeric:tabular-nums">[${esc(idL)}]</span>`:""}<span>${esc(nmL||"—")}</span></div>`;
+   })()],sort:(a,b)=>(a.nome||"").localeCompare(b.nome||"")},
  products:{t:"Produto",perm:"prod_edit",f:[{k:"nome",l:"Nome do produto",r:1},{k:"un",l:"Unidade dos valores (R$ ou %)"},{k:"itens",l:"Subprodutos (um por linha: Nome ; valor mín ; valor máx)",t:"items"}],
   h:["Produto","Subprodutos (valores)","Famílias por lado"],r:p=>[`<b>${esc(p.nome)}</b>`,items(p).map(i=>`<div class="sbr"><span class="sbn">${esc(i.n)}</span><span class="sbv">${rngHtml(i,p.un)}</span></div>`).join("")||'<span class="mut">—</span>',LADOS.map(l=>{const fs=fOf(p).filter(f=>f.lado===l);return`<div style="margin:3px 0">${tag(l+" · "+fs.length,lc(l))} ${fs.map(f=>esc(f.nome)).join(", ")||'<span class="mut">—</span>'}</div>`}).join("")+`<span class="mut">Total: ${fOf(p).length}</span>`],sort:(a,b)=>(a.nome||"").localeCompare(b.nome||"")},
  rps:{t:"RP",perm:"rps_edit",f:[
