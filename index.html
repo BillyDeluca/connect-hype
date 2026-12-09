@@ -1216,17 +1216,12 @@ let avSub="avisos";
 const avBar=()=>`<div class="row" style="margin-top:12px">${[["avisos","Avisos"],["anuncios","Anúncios"]].map(([k,l])=>`<button class="sm ${avSub===k?"on":""}" data-avsub="${k}">${l}</button>`).join("")}</div>`;
 
 function anuncioCardHtml(a){
- const u=AV_URG[a.urgencia]||AV_URG.verde,tp=avTipoInfo(a.tipoAviso);
- const dt=a.criadoEm?new Date(a.criadoEm).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
- return`<div class="card ${u.card}" data-ancopy="${esc(a.id)}" title="Clique para copiar o anúncio (Ctrl+C)" style="margin-top:0;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;transition:transform .12s,border-color .15s">
+ return`<div class="card" data-ancopy="${esc(a.id)}" title="Clique para copiar o anúncio (Ctrl+C)" style="margin-top:0;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;transition:transform .12s,border-color .15s">
   <div>
-   <div class="row"><span class="urg-light ${u.cls}" title="Gravidade: ${esc(u.label)}"></span><b style="font-size:15px">${esc(a.motivo||tp.nome)}</b>${tag(tp.icon+" "+tp.nome,"tk")}<span class="tag" style="color:${u.cor};border-color:${u.cor}">${esc(u.label)}</span><span class="sp"></span><span class="tag tc" style="font-size:11px">📋 Clique para copiar</span></div>
+   <div class="row"><b style="font-size:15px">${esc(a.motivo||"Anúncio")}</b><span class="sp"></span><span class="tag tc" style="font-size:11px">📋 Copiar</span></div>
    <div style="margin:10px 0 8px;padding:10px 12px;border-radius:10px;background:#0d0b12;border:1px solid var(--bd)">${avBodyHtml(a)}</div>
   </div>
-  <div>
-   <div class="mut" style="font-size:12px">👥 ${esc(avDestLabel(a))}${dt?" · "+esc(dt):""}</div>
-   <div class="row" style="margin-top:10px"><button type="button" class="sm pri" data-ancopybtn="${esc(a.id)}">📋 Copiar (Ctrl+C)</button><span class="sp"></span><button type="button" class="sm" data-an="edit|${esc(a.id)}">Editar</button><button type="button" class="sm dng" data-an="del|${esc(a.id)}">Excluir</button></div>
-  </div>
+  <div class="row" style="margin-top:10px"><button type="button" class="sm pri" data-ancopybtn="${esc(a.id)}">📋 Copiar (Ctrl+C)</button><span class="sp"></span><button type="button" class="sm" data-an="edit|${esc(a.id)}">Editar</button><button type="button" class="sm dng" data-an="del|${esc(a.id)}">Excluir</button></div>
  </div>`;
 }
 
@@ -1285,52 +1280,7 @@ function openAvisoForm(id, targetCol="avisos"){
  const usersLista=[...S.users].sort((a,b)=>(a.nome||"").localeCompare(b.nome||"","pt-BR")).map(u=>[u.id,u.nome+" · "+cargoShow(u).nome]);
  const initHtml=it.html?avSanitizeHtml(it.html):(it.texto?esc(it.texto).replace(/\n/g,"<br>"):"");
 
- $("#mb").classList.add("md-wide");
- $("#mb").innerHTML=`<h3 style="margin:0">${id?"Editar":"Novo"} · ${isAnuncio?"Anúncio":"Aviso"}</h3>
- <div class="two" style="gap:12px;margin-top:4px">
-  <div>
-   <div class="lbl" style="margin-top:6px">TIPO</div>
-   <input type="hidden" id="av_tipo" value="${esc(tipoSel)}">
-   <div class="type-grid" id="av_tipo_btns">
-    ${AV_TIPOS.map(t=>`<button type="button" class="urg-opt ${tipoSel===t.id?"sel-tipo":""}" data-tpav="${esc(t.id)}">${esc(t.icon)} ${esc(t.nome)}</button>`).join("")}
-   </div>
-  </div>
-  <div>
-   <div class="lbl" style="margin-top:6px">GRAVIDADE (LUZ ACESA AO EXIBIR)</div>
-   <input type="hidden" id="av_urg" value="${esc(urgSel)}">
-   <div class="urg-grid" id="av_urg_btns">
-    <button type="button" class="urg-opt ${urgSel==="verde"?"sel-verde":""}" data-urgv="verde"><span class="urg-light urg-verde"></span> Normal</button>
-    <button type="button" class="urg-opt ${urgSel==="amarelo"?"sel-amarelo":""}" data-urgv="amarelo"><span class="urg-light urg-amarelo"></span> Médio</button>
-    <button type="button" class="urg-opt ${urgSel==="vermelho"?"sel-vermelho":""}" data-urgv="vermelho"><span class="urg-light urg-vermelho"></span> Grave</button>
-   </div>
-  </div>
- </div>
-
- <div class="two" style="gap:12px">
-  <label>Destinatários (quem irá visualizar ao logar)
-   <select id="av_dest">
-    <option value="todos"${destTipo==="todos"?" selected":""}>Geral (todos os usuários)</option>
-    <option value="cargos"${destTipo==="cargos"?" selected":""}>Grupo (por cargo)</option>
-    <option value="lados"${destTipo==="lados"?" selected":""}>Lados (Irmandade / Del Cartel)</option>
-    <option value="usuarios"${destTipo==="usuarios"?" selected":""}>Pessoas (selecionar usuários)</option>
-   </select>
-  </label>
-  <label>Título
-   <input id="av_mot" placeholder="Digite o título do aviso…" value="${esc(it.motivo||"")}" autocomplete="off">
-  </label>
- </div>
-
- <div id="av_box_cargos" style="margin-top:8px;${destTipo==="cargos"?"":"display:none"}">
-  <fieldset><legend>Selecione os grupos (cargos)</legend>${avAlignedChecks("av_cg",cargosLista,it.destinoCargos||[])}</fieldset>
- </div>
- <div id="av_box_lados" style="margin-top:8px;${destTipo==="lados"?"":"display:none"}">
-  <fieldset><legend>Selecione os lados</legend>${avAlignedChecks("av_ld",ladosLista,it.destinoLados||[])}</fieldset>
- </div>
- <div id="av_box_users" style="margin-top:8px;${destTipo==="usuarios"?"":"display:none"}">
-  <fieldset><legend>Selecione as pessoas</legend><div style="max-height:175px;overflow-y:auto;padding-right:4px">${avAlignedChecks("av_us",usersLista,it.destinoUsers||[])}</div></fieldset>
- </div>
-
- <div class="lbl" style="margin-top:12px">MENSAGEM</div>
+ const rteHtml=`<div class="lbl" style="margin-top:12px">MENSAGEM</div>
  <div class="rte-wrap">
   <div class="rte-tb" id="av_rte_tb">
    <select id="av_fsize" title="Tamanho da letra">
@@ -1361,14 +1311,71 @@ function openAvisoForm(id, targetCol="avisos"){
    <span class="rte-sep"></span>
    <button type="button" data-cmd="removeFormat" title="Limpar formatação">Limpar</button>
   </div>
-  <div id="av_ed" class="rte-ed" contenteditable="true" data-ph="Escreva aqui o conteúdo completo do aviso…">${initHtml}</div>
- </div>
+  <div id="av_ed" class="rte-ed" contenteditable="true" data-ph="${isAnuncio?"Escreva aqui o texto do anúncio para o FiveM…":"Escreva aqui o conteúdo completo do aviso…"}">${initHtml}</div>
+ </div>`;
 
- <label style="display:flex;gap:8px;align-items:center;margin-top:12px">
-  <input type="checkbox" id="av_ativo" style="width:16px;height:16px;margin:0;accent-color:var(--pk)"${it.ativo!==false?" checked":""}> Exibir automaticamente na tela ao logar
- </label>
- <div class="err" id="er"></div>
- <div class="row" style="margin-top:14px"><button class="pri" id="sv">Salvar</button><button id="cx">Cancelar</button></div>`;
+ $("#mb").classList.add("md-wide");
+ if(isAnuncio){
+  $("#mb").innerHTML=`<h3 style="margin:0">${id?"Editar":"Novo"} · Anúncio</h3>
+  <label>Título
+   <input id="av_mot" placeholder="Digite o título do anúncio…" value="${esc(it.motivo||"")}" autocomplete="off">
+  </label>
+  ${rteHtml}
+  <div class="err" id="er"></div>
+  <div class="row" style="margin-top:14px"><button class="pri" id="sv">Salvar</button><button id="cx">Cancelar</button></div>`;
+ }else{
+  $("#mb").innerHTML=`<h3 style="margin:0">${id?"Editar":"Novo"} · Aviso</h3>
+  <div class="two" style="gap:12px;margin-top:4px">
+   <div>
+    <div class="lbl" style="margin-top:6px">TIPO</div>
+    <input type="hidden" id="av_tipo" value="${esc(tipoSel)}">
+    <div class="type-grid" id="av_tipo_btns">
+     ${AV_TIPOS.map(t=>`<button type="button" class="urg-opt ${tipoSel===t.id?"sel-tipo":""}" data-tpav="${esc(t.id)}">${esc(t.icon)} ${esc(t.nome)}</button>`).join("")}
+    </div>
+   </div>
+   <div>
+    <div class="lbl" style="margin-top:6px">GRAVIDADE (LUZ ACESA AO EXIBIR)</div>
+    <input type="hidden" id="av_urg" value="${esc(urgSel)}">
+    <div class="urg-grid" id="av_urg_btns">
+     <button type="button" class="urg-opt ${urgSel==="verde"?"sel-verde":""}" data-urgv="verde"><span class="urg-light urg-verde"></span> Normal</button>
+     <button type="button" class="urg-opt ${urgSel==="amarelo"?"sel-amarelo":""}" data-urgv="amarelo"><span class="urg-light urg-amarelo"></span> Médio</button>
+     <button type="button" class="urg-opt ${urgSel==="vermelho"?"sel-vermelho":""}" data-urgv="vermelho"><span class="urg-light urg-vermelho"></span> Grave</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="two" style="gap:12px">
+   <label>Destinatários (quem irá visualizar ao logar)
+    <select id="av_dest">
+     <option value="todos"${destTipo==="todos"?" selected":""}>Geral (todos os usuários)</option>
+     <option value="cargos"${destTipo==="cargos"?" selected":""}>Grupo (por cargo)</option>
+     <option value="lados"${destTipo==="lados"?" selected":""}>Lados (Irmandade / Del Cartel)</option>
+     <option value="usuarios"${destTipo==="usuarios"?" selected":""}>Pessoas (selecionar usuários)</option>
+    </select>
+   </label>
+   <label>Título
+    <input id="av_mot" placeholder="Digite o título do aviso…" value="${esc(it.motivo||"")}" autocomplete="off">
+   </label>
+  </div>
+
+  <div id="av_box_cargos" style="margin-top:8px;${destTipo==="cargos"?"":"display:none"}">
+   <fieldset><legend>Selecione os grupos (cargos)</legend>${avAlignedChecks("av_cg",cargosLista,it.destinoCargos||[])}</fieldset>
+  </div>
+  <div id="av_box_lados" style="margin-top:8px;${destTipo==="lados"?"":"display:none"}">
+   <fieldset><legend>Selecione os lados</legend>${avAlignedChecks("av_ld",ladosLista,it.destinoLados||[])}</fieldset>
+  </div>
+  <div id="av_box_users" style="margin-top:8px;${destTipo==="usuarios"?"":"display:none"}">
+   <fieldset><legend>Selecione as pessoas</legend><div style="max-height:175px;overflow-y:auto;padding-right:4px">${avAlignedChecks("av_us",usersLista,it.destinoUsers||[])}</div></fieldset>
+  </div>
+
+  ${rteHtml}
+
+  <label style="display:flex;gap:8px;align-items:center;margin-top:12px">
+   <input type="checkbox" id="av_ativo" style="width:16px;height:16px;margin:0;accent-color:var(--pk)"${it.ativo!==false?" checked":""}> Exibir automaticamente na tela ao logar
+  </label>
+  <div class="err" id="er"></div>
+  <div class="row" style="margin-top:14px"><button class="pri" id="sv">Salvar</button><button id="cx">Cancelar</button></div>`;
+ }
 
  $("#md").style.display="flex";
  const fechar=()=>{ $("#mb").classList.remove("md-wide"); closeM(); };
@@ -1402,30 +1409,30 @@ function openAvisoForm(id, targetCol="avisos"){
   document.execCommand("foreColor",false,e.target.value);
  };
 
- $("#av_tipo_btns").onclick=e=>{
+ if($("#av_tipo_btns"))$("#av_tipo_btns").onclick=e=>{
   const btn=e.target.closest("[data-tpav]");if(!btn)return;
   const v=btn.dataset.tpav;$("#av_tipo").value=v;
   $("#av_tipo_btns").querySelectorAll(".urg-opt").forEach(x=>x.className="urg-opt"+(x.dataset.tpav===v?" sel-tipo":""));
  };
- $("#av_urg_btns").onclick=e=>{
+ if($("#av_urg_btns"))$("#av_urg_btns").onclick=e=>{
   const btn=e.target.closest("[data-urgv]");if(!btn)return;
   const v=btn.dataset.urgv;$("#av_urg").value=v;
   $("#av_urg_btns").querySelectorAll(".urg-opt").forEach(x=>x.className="urg-opt"+(x.dataset.urgv===v?" sel-"+v:""));
  };
- $("#av_dest").onchange=e=>{
+ if($("#av_dest"))$("#av_dest").onchange=e=>{
   const v=e.target.value;
   $("#av_box_cargos").style.display=v==="cargos"?"":"none";
   $("#av_box_lados").style.display=v==="lados"?"":"none";
   $("#av_box_users").style.display=v==="usuarios"?"":"none";
  };
  $("#sv").onclick=async()=>{
-  const tipoAviso=$("#av_tipo").value||"aviso";
+  const tipoAviso=isAnuncio?"anuncio":($("#av_tipo")?$("#av_tipo").value||"aviso":"aviso");
   const motivo=$("#av_mot").value.trim();
   const cleanHtml=avSanitizeHtml(ed.innerHTML);
   const texto=(ed.innerText||"").trim();
-  const urgencia=$("#av_urg").value||"verde";
-  const destinoTipo=$("#av_dest").value;
-  const ativo=$("#av_ativo").checked;
+  const urgencia=isAnuncio?"verde":($("#av_urg")?$("#av_urg").value||"verde":"verde");
+  const destinoTipo=isAnuncio?"nenhum":($("#av_dest")?$("#av_dest").value:"todos");
+  const ativo=isAnuncio?false:($("#av_ativo")?$("#av_ativo").checked:true);
   const destinoCargos=destinoTipo==="cargos"?marcados("av_cg"):[];
   const destinoLados=destinoTipo==="lados"?marcados("av_ld"):[];
   const destinoUsers=destinoTipo==="usuarios"?marcados("av_us"):[];
