@@ -294,8 +294,9 @@ const fOf=p=>S.families.filter(f=>[f.p1,f.p2].some(x=>x&&(x===p.nome||x.startsWi
 const tEnd=t=>{const d=new Date((t.inicio||today)+"T23:59:59");d.setDate(d.getDate()+(Number(t.dias)||7));return d};
 const tLeft=t=>Math.max(0,Math.ceil((tEnd(t)-new Date())/864e5));
 let fso="tablet";
-const famSort=(a,b)=>{const k=fso==="lado"?[a.lado,b.lado]:fso==="prod"?[a.p1,b.p1]:[a.tablet,b.tablet];return(k[0]||"zzz").localeCompare(k[1]||"zzz")||(a.tablet||"").localeCompare(b.tablet||"")};
-const famSel=()=>`<select id="fso" style="width:auto">${[["tablet","Ilegal"],["lado","Lado do crime"],["prod","Produtos"]].map(([v,l])=>`<option value="${v}"${fso===v?" selected":""}>Ordenar: ${l}</option>`).join("")}</select>`;
+const famEntrada=f=>(f&&(f.entrada||(f.cad?String(f.cad).slice(0,10):"")))||"";
+const famSort=(a,b)=>{if(fso==="entrada")return(famEntrada(b)||"0000-00-00").localeCompare(famEntrada(a)||"0000-00-00")||(a.tablet||"").localeCompare(b.tablet||"");const k=fso==="lado"?[a.lado,b.lado]:fso==="prod"?[a.p1,b.p1]:[a.tablet,b.tablet];return(k[0]||"zzz").localeCompare(k[1]||"zzz")||(a.tablet||"").localeCompare(b.tablet||"")};
+const famSel=()=>`<select id="fso" style="width:auto">${[["tablet","Ilegal"],["lado","Lado do crime"],["prod","Produtos"],["entrada","Data de entrada"]].map(([v,l])=>`<option value="${v}"${fso===v?" selected":""}>Ordenar: ${l}</option>`).join("")}</select>`;
 let mso="ilegal";
 const mapSort=(a,b)=>{const ta=a.tablet||F(a.fam)?.tablet||"",tb=b.tablet||F(b.fam)?.tablet||"",occ=x=>(x.tablet||F(x.fam))?1:0;let c=0;if(mso==="ilegal")c=(ta||"zzz").localeCompare(tb||"zzz");else if(mso==="tipo")c=(a.tipo||"").localeCompare(b.tipo||"");else if(mso==="status")c=occ(a)-occ(b);return c||(a.nome||"").localeCompare(b.nome||"")};
 
@@ -309,14 +310,15 @@ const fotosHtml=()=>curFotos.map((i,idx)=>`<span style="position:relative;displa
 const CFG={
  families:{t:"Família",perm:"fam_edit",f:[
   {k:"nome",l:"Nome da família",r:1},{k:"tablet",l:"Tablet (Ilegal01 a Ilegal70)",t:"sel",o:tabOpts,r:1},{k:"lado",l:"Lado",t:"sel",o:LADOS},{k:"modelo",l:"Modelo (contrato ou ticket)",t:"sel",o:MODELOS},
-  {k:"lider",l:"Líder"},{k:"idl",l:"ID"},{k:"tel",l:"Telefone"},{k:"mapa",l:"Mapas disponíveis",t:"sel",o:mapFreeOpts},
+  {k:"lider",l:"Líder"},{k:"idl",l:"ID"},{k:"tel",l:"Telefone"},{k:"entrada",l:"Data de entrada na cidade (em branco = data de cadastro no site)",t:"date"},{k:"mapa",l:"Mapas disponíveis",t:"sel",o:mapFreeOpts},
   {k:"p1",l:"Produto 1",t:"sel",o:prodOpts},{k:"p2",l:"Produto 2",t:"sel",o:prodOpts}],
-  h:["Ilegal","Família","Lado","Modelo","Produtos","Líder"],
+  h:["Ilegal","Família","Lado","Modelo","Produtos","Líder","Entrada"],
   r:f=>[`<b>${esc(f.tablet||"—")}</b>`,esc(f.nome),tag(f.lado,lc(f.lado)),tag(f.modelo,f.modelo==="Contrato"?"tc":"tk"),[f.p1,f.p2].filter(Boolean).map(n=>esc(n.split(" › ")[0])).join(", ")||"—",
    (()=>{const idL=String(f.idl||"").trim(),nmL=String(f.lider||"").trim();
     if(!idL&&!nmL)return'<span class="mut">—</span>';
     return`<div style="display:flex;align-items:baseline;gap:6px;white-space:nowrap">${idL?`<span class="mut" style="font-size:12px;font-variant-numeric:tabular-nums">[${esc(idL)}]</span>`:""}<span>${esc(nmL||"—")}</span></div>`;
-   })()],sort:(a,b)=>(a.nome||"").localeCompare(b.nome||"")},
+   })(),
+   (()=>{const dtE=famEntrada(f);return dtE?`<span style="white-space:nowrap;font-variant-numeric:tabular-nums">${esc(fmt(dtE))}</span>`:'<span class="mut">—</span>'})()],sort:(a,b)=>(a.nome||"").localeCompare(b.nome||"")},
  products:{t:"Produto",perm:"prod_edit",f:[{k:"nome",l:"Nome do produto",r:1},{k:"un",l:"Unidade dos valores (R$ ou %)"},{k:"itens",l:"Subprodutos (um por linha: Nome ; valor mín ; valor máx)",t:"items"}],
   h:["Produto","Subprodutos (valores)","Famílias por lado"],r:p=>[`<b>${esc(p.nome)}</b>`,items(p).map(i=>`<div class="sbr"><span class="sbn">${esc(i.n)}</span><span class="sbv">${rngHtml(i,p.un)}</span></div>`).join("")||'<span class="mut">—</span>',LADOS.map(l=>{const fs=fOf(p).filter(f=>f.lado===l);return`<div style="margin:3px 0">${tag(l+" · "+fs.length,lc(l))} ${fs.map(f=>esc(f.nome)).join(", ")||'<span class="mut">—</span>'}</div>`}).join("")+`<span class="mut">Total: ${fOf(p).length}</span>`],sort:(a,b)=>(a.nome||"").localeCompare(b.nome||"")},
  rps:{t:"RP",perm:"rps_edit",f:[
@@ -383,7 +385,7 @@ function fieldHtml(f,v){const id="f_"+f.k,o=(typeof f.o==="function"?f.o():f.o||
 function readField(f){const e=$("#f_"+f.k);if(f.t==="color"||f.t==="combo"||f.t==="foto1")return e.value.trim();if(f.t==="permx")return[...e.querySelectorAll("input")].filter(i=>i.checked&&!i.disabled).map(i=>i.value);if(f.t==="fchips")return[...e.querySelectorAll("input:checked")].map(i=>i.value);if(f.t==="fotos")return curFotos.slice();if(f.t==="items")return[...e.querySelectorAll(".itr")].map(r=>{const n=r.querySelector(".in-n").value.trim(),a=r.querySelector(".in-a").value,b=r.querySelector(".in-b").value;if(!n)return null;const o={n},mn=a===""?null:Number(a),mx=b===""?null:Number(b);if(mn!=null&&!isNaN(mn))o.min=mn;if(mx!=null&&!isNaN(mx))o.max=mx;if(o.min==null&&o.max!=null)o.min=o.max;if(o.max==null&&o.min!=null)o.max=o.min;return o}).filter(Boolean);if(f.t==="fmem")return[...e.querySelectorAll("[data-fid]")].map(r=>({f:r.dataset.fid,m:Number(r.querySelector("input[type=number]").value)||0})).filter(x=>x.m>0);if(f.t==="multi")return[...e.querySelectorAll("input:checked")].map(i=>i.value);
  if(f.t==="lines")return e.value.split("\n").map(s=>s.trim()).filter(Boolean);if(f.t==="num")return Number(e.value)||0;return e.value.trim()}
 
-function openForm(col,id){if(col==="spawns"&&!isOwner())return;if(col==="entradas"&&!(can("novas")&&can("fam_edit")))return;const c=CFG[col];let it=S[col].find(x=>x.id===id)||{};if(col==="rps"&&!it.criadores&&it.criador)it={...it,criadores:[it.criador]};if(col==="temp"&&!id)it={dias:7,inicio:today,enc:"Não"};if(col==="users")it={...it,cargo:cargoKey(it)};if(col==="families"&&id)it={...it,mapa:it.mapa||((S.locais.find(m=>m.fam===id)||{}).id||"")};if(col==="locais"&&id){it={...it,fam:it.fam||((S.families.find(f=>f.mapa===id)||{}).id||"")};it={...it,tablet:it.tablet||F(it.fam)?.tablet||""}}if(col==="lados"||col==="servicos")it={...it,telefone:it.telefone||it.tel||it.contato||""};if(col==="dominas"&&!id)it={data:today,min:30};if(col==="rps"&&!id)it={data:today,tipo:"RP",criadores:funcaoOf(me)==="Criador"?[me.id]:[],aux:funcaoOf(me)==="Auxiliar"?[me.id]:[],lado:LADOS.includes(me.lado)?me.lado:""};curFotos=[...(it.fotos||[])];editId=id||"";
+function openForm(col,id){if(col==="spawns"&&!isOwner())return;if(col==="entradas"&&!(can("novas")&&can("fam_edit")))return;const c=CFG[col];let it=S[col].find(x=>x.id===id)||{};if(col==="rps"&&!it.criadores&&it.criador)it={...it,criadores:[it.criador]};if(col==="temp"&&!id)it={dias:7,inicio:today,enc:"Não"};if(col==="users")it={...it,cargo:cargoKey(it)};if(col==="families"&&id)it={...it,entrada:famEntrada(it),mapa:it.mapa||((S.locais.find(m=>m.fam===id)||{}).id||"")};if(col==="locais"&&id){it={...it,fam:it.fam||((S.families.find(f=>f.mapa===id)||{}).id||"")};it={...it,tablet:it.tablet||F(it.fam)?.tablet||""}}if(col==="lados"||col==="servicos")it={...it,telefone:it.telefone||it.tel||it.contato||""};if(col==="dominas"&&!id)it={data:today,min:30};if(col==="rps"&&!id)it={data:today,tipo:"RP",criadores:funcaoOf(me)==="Criador"?[me.id]:[],aux:funcaoOf(me)==="Auxiliar"?[me.id]:[],lado:LADOS.includes(me.lado)?me.lado:""};curFotos=[...(it.fotos||[])];editId=id||"";
  $("#mb").innerHTML=`<h3 style="margin:0">${id?"Editar":"Novo"} · ${c.t}</h3>${c.f.map(f=>fieldHtml(f,f.t==="items"?items(it):it[f.k])).join("")}<div class="err" id="er"></div><div class="row" style="margin-top:14px"><button class="pri" id="sv">Salvar</button><button id="cx">Cancelar</button></div>`;
  $("#md").style.display="flex";$("#cx").onclick=closeM;
  if(col==="lados"&&id&&!isOwner())$("#f_nome").readOnly=true;
