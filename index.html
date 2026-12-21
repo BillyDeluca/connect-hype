@@ -1,240 +1,3 @@
-
-Gemini
-Nova conversa
-Biblioteca
-Imagens
-Programado
-Estudantes
-
-Mais
-Novo notebook
-RepMov: National Expansion and Feasibility Study
-CONNECT HYPE APP
-Banguela - Ford Fusion Hybrid 2018
-Agendamento da CIE
-Tradução do Texto
-Castelos Corrompidos no Jogo
-O Mito da Rebelião
-Roupas de Casal FiveM
-Fim do Vrum?
-Descer em Buracos
-Configurando Ordem de Compra
-Sistema de Finanças
-Como Negociar VEREM
-Anúncio de Invasão para RP
-Numerologia e Nomes
-Identificação de Caranguejeira
-Maserati MC20
-Corrigir Microfone Abafado
-Consulta sobre Atraso na Encomenda
-Cobertura para Alagamento e Árvore
-Casamento com Humor
-Prompt Controle Financeiro
-Situação da RepMov
-Gerador de RP
-Reembolso de Frete
-Rastreamento dos Correios Não Atualizado
-Rastreamento de Encomenda
-Mensagem para Aprovados
-Custos da Automação com Claude
-Planos e Descontos de IAs para Estudantes
-Como Parar Robô Apitando
-Auxílio em Compras e Preços
-Conversa com o Gemini
-No site na aba de spawns, coloque um quadrado ou retangulo para que eu possa ajutar a foto para se encaixar perfeitamente com a miniatura, e faca o mesmo com os mapas tambem e se tiver outros lugares para colocar foto, faca o mesmo.
-
-Adicionei o ajuste de enquadramento por arrastar e zoom na caixa de recorte tanto nos Spawns quanto nos Mapas, que são os únicos campos de foto do painel.
-
-O que foi adicionado
-Spawns (foto1): ao escolher um arquivo de imagem, abre uma área retangular onde você pode arrastar a foto, ajustar o zoom, centralizar e aplicar o encaixe exato da miniatura.
-
-Mapas (fotos): ao selecionar fotos para o local, cada imagem passa pelo ajuste retangular antes do envio, e as fotos já salvas também ganham um botão ✂ para reajustar o enquadramento quando você editar o mapa.
-
-Ícone do app HTML
-index_ajuste_fotos
- HTML 
-Substitua o index.html no repositório BillyDeluca/connect-hype (main), aguarde o deploy na Vercel concluir e recarregue a página com Ctrl + Shift + R.
-
-corrige a parte que eu salvo os itens que cadastro nbo spawn, quando eu clico em salvar na esta fehando a janela
-
-Corrigi o salvamento de itens na aba Spawns para que o modal feche corretamente e o item salvo apareça logo em seguida na tela.
-
-O que foi corrigido
-Fechamento confiável da janela ao salvar: o fluxo de salvamento agora atualiza o estado local em memória imediatamente após gravar no banco e executa closeM() sem depender apenas de um ciclo de atualização assíncrona.
-
-Atualização imediata da lista de Spawns: ao salvar um item em Spawns, a visualização da aba é atualizada na hora para exibir o novo registro.
-
-Ícone do app HTML
-index_spawn_fix
- HTML 
-Substitua o index.html no repositório BillyDeluca/connect-hype (main), aguarde o deploy na Vercel concluir e recarregue a página com Ctrl + Shift + R.
-
-Quando eu clico em salvar, nao esta indo
-
-Reparei na captura de ecrã que o formulário Novo · Item está preenchido (Maserati MC20, CAR MISARYANC20, Carros e a miniatura já carregada), mas o botão Salvar não concluiu o fecho nem exibiu feedback se ocorreu algum erro ao gravar no Supabase.
-
-Reforcei o tratamento de erros e o estado do botão Salvar no código para que qualquer falha de gravação seja mostrada na mensagem de erro do modal e o botão não fique travado silenciosamente.
-
-1
-Substituir o ficheiro index.html no repositório
-GitHub · BillyDeluca/connect-hype
-Envie o ficheiro atualizado index.html para o ramo main do repositório BillyDeluca/connect-hype e aguarde o deploy na Vercel terminar.
-Verificação: O deploy na Vercel conclui sem erros de compilação.
-
-2
-Recarregar a página sem cache
-Navegador
-Abra o painel no navegador e pressione Ctrl + Shift + R (ou Cmd + Shift + R no Mac).
-Verificação: A aba Spawns carrega normalmente e exibe o botão + Novo item.
-
-3
-Testar o cadastro e o botão Salvar
-Aba Spawns
-Clique em + Novo item, ajuste a foto, preencha o nome, o código e a categoria, e clique em Salvar.
-Verificação: Se tudo gravar com sucesso, a janela fecha e o novo item surge na lista de Spawns; se o Supabase recusar a gravação (por exemplo, por política RLS ou sessão expirada), aparecerá uma mensagem vermelha em #er com o motivo do erro.
-
-Ícone do app HTML
-index_salvar_spawn
- HTML 
-Ainda nao esta dando para salvar. Nao esta dando para clicar no salvar
-
-Encontrei a causa do botão Salvar não responder ao clique depois de ajustar a foto. Quando o seletor de recorte abria e depois restaurava o conteúdo do modal substituindo o HTML interno, os elementos originais do formulário (incluindo o botão Salvar) perdiam o evento de clique que havia sido anexado a eles.
-
-Alterei a janela de enquadramento para ocultar temporariamente os campos do formulário sem destruir o botão Salvar nem os eventos já ligados a ele, mantendo tudo intacto ao aplicar o encaixe ou cancelar.
-
-1
-Enviar o novo arquivo index.html
-GitHub · BillyDeluca/connect-hype
-Substitua o index.html no ramo main do repositório BillyDeluca/connect-hype pelo arquivo atualizado e aguarde o deploy na Vercel finalizar.
-Verificação: O deploy na Vercel aparece como concluído.
-
-2
-Atualizar a página sem cache
-Navegador
-Abra o painel no navegador e pressione Ctrl + Shift + R (ou Cmd + Shift + R no Mac).
-Verificação: A aba Spawns carrega sem exibir erros antigos na tela.
-
-3
-Ajustar a foto e clicar em Salvar
-Aba Spawns
-Abra + Novo item, escolha uma foto, ajuste o enquadramento e clique em Aplicar encaixe, preencha nome, código e categoria e clique em Salvar.
-Verificação: O botão Salvar responde ao clique, fecha a janela e mostra o item na lista de Spawns.
-
-Ícone do app HTML
-index_clique_salvar_ok
- HTML 
-Corrija essa parte de colocar foto no mapa, pois assim que seleciono a foto, ela nao aparece para eu ajusta.
-
-
-
-Na parte de SPWN, coloque uma estrelinha no canto dos spawn para eu selecionar e remover os meus preferidos.
-
-Corrigi o carregamento da foto nos Mapas e adicionei o sistema de favoritos nos Spawns.
-
-Ajuste imediato da foto no Mapa: ao selecionar um ou mais arquivos no campo Fotos do local, a janela de enquadramento (openPhotoCropper) abre na hora para você posicionar e dar zoom na imagem antes de exibir a miniatura, sem precisar esperar clicar em Salvar.
-
-Estrelinha de preferidos nos Spawns: cada cartão de spawn agora tem uma estrela (☆ / ★) no canto superior direito para marcar ou remover seus preferidos (sem copiar o código por acidente ao clicar na estrela), além de um botão de filtro ⭐ Preferidos no topo da aba e ordenação automática deixando os favoritos primeiro.   
-image_cecc58.png
-
-Ícone do app HTML
-index_mapa_foto_spawn_fav
- HTML 
-Substitua o index.html no repositório BillyDeluca/connect-hype (main), aguarde o deploy na Vercel concluir e recarregue a página com Ctrl + Shift + R.
-
-Nessa tela, coloque para aparecer o id dos lideres antes do nome, lembrando, sempre manter um alinhamento para ficar agradavel aos olhos
-
-Atualizei a aba Famílias no index.html para exibir o ID do líder antes do nome de forma alinhada na coluna Líder:
-
-O ID aparece antes do nome do líder ([ID] Nome) com alinhamento por linha de base (align-items: baseline), espaçamento fixo e white-space: nowrap para manter as linhas uniformes e fáceis de ler na tabela.
-
-Caso a família não tenha ID ou nome de líder cadastrados, continua exibindo —.
-
-
-image_0cf7dc.png
-Ícone do app HTML
-index_lider_id
- HTML 
-Substitua o index.html no repositório BillyDeluca/connect-hype (main), aguarde o deploy na Vercel concluir e recarregue a página com Ctrl + Shift + R.
-
-Na aba de avisos, crie uma sub-aba de anuncios, coloque um botao criar onde serao criados anuncios que irei usar na cidade. Preciso que abra a janela igual a dos avisos, porem qdo eu salvar, ira para uma galaria nessa aba mesmo, para quando eu clicar, ele copiar como crtl+c.
-
-Criei a sub-aba Anúncios dentro da aba Avisos com galeria e cópia rápida com um clique:
-
-Sub-aba Anúncios: no topo da aba Avisos, agora há os botões Avisos e Anúncios para alternar entre as duas áreas.
-
-Janela de criação idêntica: ao clicar em Criar na sub-aba Anúncios, abre o mesmo formulário completo dos avisos (tipo, gravidade, destinatários, título e editor de texto formatado).
-
-Galeria com cópia automática (Ctrl+C): ao salvar, o anúncio vai direto para a galeria em grade na própria sub-aba Anúncios. Clicar no cartão do anúncio (ou no botão 📋 Copiar (Ctrl+C)) copia o texto para a área de transferência para colar na cidade, mantendo também as opções de Editar e Excluir.
-
-Ícone do app HTML
-index
- HTML 
-Substitua o index.html no repositório BillyDeluca/connect-hype (main), aguarde o deploy na Vercel concluir e recarregue a página com Ctrl + Shift + R.
-
-Pode remover as luzes, ele nao vai aparecer para ninguem, apenas salvar na aba. Deixe apenas o titulo e a aba para formatar. pode remover as categorias tb, e remova a caixa de exibir. Algo simples so para eu copiar quando precisar e colar no anuncio da cidade fivem
-
-Deixei a criação e a galeria de Anúncios bem mais diretas para uso rápido no FiveM:   
-image_8a6a2c.png
-
-Formulário enxuto: ao clicar em Criar na sub-aba Anúncios, aparecem apenas o campo de Título e a caixa de Mensagem com a barra de formatação (sem luzes de gravidade, sem categorias/tipos, sem destinatários e sem a caixa de exibir ao logar).   
-image_8a6a2c.png
-
-Galeria limpa para copiar: os cartões na galeria exibem o título e o texto pronto para copiar com um clique (Ctrl+C) e colar no anúncio da cidade.
-
-Ícone do app HTML
-index_anuncios_simples
- HTML 
-Substitua o index.html no repositório BillyDeluca/connect-hype (main), aguarde o deploy na Vercel concluir e recarregue a página com Ctrl + Shift + R.
-
-Crie uma coluna nas familias de pois do lider, a data em quem a familia entrou na cidade, ou a data em quem elas foram adicionadas ao site.
-
-Adicionei a coluna Entrada logo após Líder na tabela da aba Famílias e um campo opcional para você editar essa data sempre que precisar:
-
-Data automática e editável: a coluna Entrada mostra a data em que a família entrou na cidade (ou automaticamente a data em que foi cadastrada no site caso você não informe uma data manual). Ao criar ou editar uma família, há o campo Data de entrada na cidade para ajustar o dia exato.
-
-Alinhamento e ordenação: a data é exibida em DD/MM/AAAA alinhada na mesma linha (tabular-nums, nowrap) e você também pode escolher Ordenar: Data de entrada no seletor do topo da aba.
-
-Ícone do app HTML
-index_familias_entrada
- HTML 
-Substitua o index.html no repositório BillyDeluca/connect-hype (main), aguarde o deploy na Vercel concluir e recarregue a página com Ctrl + Shift + R.
-
-Ordenar o conteudo criado do mais novo para o mais antigo, lembrando que deve ser pela data do rp e nao pela data que publicaram.
-
-Ajustei a ordenação da aba Conteúdo criado para ordenar estritamente pela data do RP (data) do mais novo para o mais antigo por padrão (Data do RP: Mais novo → Mais antigo), normalizando tanto datas em AAAA-MM-DD quanto DD/MM/AAAA e usando a data de publicação (cad) apenas como desempate quando dois registros tiverem a mesma data de RP.   
-index.html
-
-Ícone do app HTML
-index_conteudo_ordem_data_rp
- HTML 
-Substitua o index.html no repositório BillyDeluca/connect-hype (main), aguarde o deploy na Vercel concluir e recarregue a página com Ctrl + Shift + R.
-
-Libera para todos poderem ver os produtos, porem nao podem editar a nao ser os ADM e Owner.
-
-Pode liberar para todos poderem baixar a tabela
-
-Pronto — ajustei o painel para que todos os usuários logados possam visualizar a aba Produtos e baixar a tabela de preços, mantendo a criação, edição e exclusão de produtos restritas a Admin e Owner:
-
-Visualização liberada para todos: a aba Produtos agora aparece para qualquer usuário autenticado.
-
-Edição restrita a Admin e Owner: os botões + Novo, Editar e Excluir em products só aparecem e funcionam para quem tem nível Admin ou cargo Owner.
-
-Download liberado para todos: o botão 🖼️ Baixar tabela de preços (e a função downloadProdutosTabelaPng()) agora está disponível para todos os usuários logados.
-
-Ícone do app HTML
-index_produtos_todos_ver_e_baixar
- HTML 
-Substitua o index.html no repositório, aguarde o deploy concluir e recarregue a página com Ctrl + Shift + R.
-
-
-
-
-
-
-
-O Gemini é uma IA e pode cometer erros.
-
-Processado e analisado em código
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -631,9 +394,63 @@ function openForm(col,id){if(col==="spawns"&&!isOwner())return;if(col==="entrada
  
  $("#sv").onclick=async()=>{const o={};const fi=$("#f_fotos_in");if(fi&&fi.files.length){try{const filesArr=[...fi.files];for(const fl of filesArr){const rawUrl=await new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(rd.result);rd.onerror=()=>rej(rd.error||new Error("Falha ao ler foto"));rd.readAsDataURL(fl)});const croppedFile=await new Promise(res=>{openPhotoCropper(rawUrl,{w:360,h:225,outW:800,outH:500,quality:0.86,asFile:true,fileName:(fl.name||"mapa").replace(/\.[^.]+$/,""),title:"Ajustar foto do Mapa ("+(fl.name||"imagem")+")"},fileOrNull=>res(fileOrNull));});if(!croppedFile)return $("#er").textContent="Ajuste de foto cancelado.";const p=crypto.randomUUID()+"."+((croppedFile.name.split(".").pop()||"jpg").toLowerCase());const{error}=await SB.storage.from("fotos").upload(p,croppedFile,{contentType:croppedFile.type});if(error)throw error;curFotos.push(p)}fi.value="";$("#fl").innerHTML=fotosHtml()}catch(e){return $("#er").textContent="Falha no upload: "+(e.message||"")}}for(const f of c.f){o[f.k]=readField(f);if(f.r&&!o[f.k]&&f.t!=="pwd")return $("#er").textContent="Preencha: "+f.l}
   if(col==="products"){delete o.subs}
-  if(col==="locais"){const mapId=id||crypto.randomUUID(),antes=F(it.fam);let fm=o.tablet?S.families.find(f=>f.tablet===o.tablet):null;if(!o.tablet&&antes&&!antes.tablet)fm=antes;o.fam=fm?fm.id:"";o.lado=fm?(fm.lado||""):(o.lado||"");
+  if(col==="locais"){const mapId=id||crypto.randomUUID(),antes=F(it.fam);
+   const conflitos=o.tablet?S.locais.filter(m=>m.id!==mapId&&m.tablet===o.tablet):[];
+   let planoAntigo=null;
+   if(conflitos.length){
+    const antMapa=conflitos[0];
+    const usadosMapas=new Set(S.locais.filter(m=>m.id!==antMapa.id&&m.tablet).map(m=>m.tablet));
+    usadosMapas.add(o.tablet);
+    const livresOpts=Array.from({length:70},(_,i)=>"Ilegal"+String(i+1).padStart(2,"0")).filter(t=>!usadosMapas.has(t));
+    planoAntigo=await new Promise(resolve=>{
+     const prevHtml=$("#mb").innerHTML,prevDisplay=$("#md").style.display,prevOnCx=$("#cx")?$("#cx").onclick:null;
+     $("#mb").innerHTML=`<h3 style="margin:0;color:#ffd026">⚠️ Ilegal já vinculado a outra favela</h3>
+      <p style="margin:10px 0 8px">O <b>${esc(o.tablet)}</b> já está vinculado à favela <b>${esc(antMapa.nome||"Sem nome")}</b>${antMapa.tipo?" ("+esc(antMapa.tipo)+")":""}.</p>
+      <p class="mut" style="margin:0 0 10px">Para não duplicar o mesmo Ilegal em 2 favelas diferentes, o <b>${esc(o.tablet)}</b> será removido de <b>${esc(antMapa.nome||"")}</b> e movido para <b>${esc(o.nome||"")}</b>.</p>
+      <fieldset style="margin-top:8px"><legend>O que deseja fazer com a favela antiga (${esc(antMapa.nome||"")})?</legend>
+       <label style="display:flex;gap:8px;align-items:center;color:var(--tx);cursor:pointer"><input type="radio" name="il_ant_act" value="livre" checked style="width:auto;margin:0;accent-color:var(--pk)"> Deixar a favela antiga <b>livre</b> (sem Ilegal)</label>
+       <label style="display:flex;gap:8px;align-items:center;color:var(--tx);cursor:pointer;margin-top:8px"><input type="radio" name="il_ant_act" value="mover" style="width:auto;margin:0;accent-color:var(--pk)"> Colocar a favela antiga em outro Ilegal</label>
+       <div id="il_ant_sel_wrap" style="margin-top:8px;display:none">
+        <select id="il_ant_novo">${livresOpts.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select>
+       </div>
+      </fieldset>
+      <div class="row" style="margin-top:16px"><button class="pri" id="il_sw_ok">Confirmar mudança</button><button id="il_sw_no">Cancelar</button></div>`;
+     $("#md").style.display="flex";
+     const rbs=[...$("#mb").querySelectorAll('input[name="il_ant_act"]')];
+     const toggleSel=()=>{const v=rbs.find(x=>x.checked)?.value;$("#il_ant_sel_wrap").style.display=v==="mover"?"":"none";};
+     rbs.forEach(r=>r.onchange=toggleSel);
+     const restaurar=(res)=>{
+      $("#mb").innerHTML=prevHtml;
+      $("#md").style.display=prevDisplay||"none";
+      if(prevOnCx&&$("#cx"))$("#cx").onclick=prevOnCx;
+      resolve(res);
+     };
+     $("#il_sw_ok").onclick=()=>{
+      const acao=rbs.find(x=>x.checked)?.value||"livre";
+      const novoIl=acao==="mover"?($("#il_ant_novo")?.value||""):"";
+      restaurar({confirmado:true,acao,novoIl,conflitos});
+     };
+     $("#il_sw_no").onclick=()=>restaurar(null);
+    });
+    if(!planoAntigo||!planoAntigo.confirmado)return;
+   }
+   let fm=o.tablet?S.families.find(f=>f.tablet===o.tablet):null;if(!o.tablet&&antes&&!antes.tablet)fm=antes;o.fam=fm?fm.id:"";o.lado=fm?(fm.lado||""):(o.lado||"");
    if(!await save(col,mapId,o))return;
-   try{if(antes&&antes.id!==o.fam&&antes.mapa===mapId)await patchDoc("families",antes.id,{mapa:"",local:""});if(fm&&(!fm.mapa||fm.mapa===mapId))await patchDoc("families",fm.id,{mapa:mapId,local:o.nome})}catch(e){alert("Mapa salvo, mas a família não foi atualizada: "+(e.message||e))}
+   try{
+    if(planoAntigo&&planoAntigo.conflitos){
+     for(let i=0;i<planoAntigo.conflitos.length;i++){
+      const cm=planoAntigo.conflitos[i];
+      const fmAnt=F(cm.fam);
+      const novoIl=(i===0&&planoAntigo.acao==="mover")?planoAntigo.novoIl:"";
+      const fmNovo=novoIl?S.families.find(f=>f.tablet===novoIl):null;
+      await patchDoc("locais",cm.id,{tablet:novoIl,fam:fmNovo?fmNovo.id:"",lado:fmNovo?(fmNovo.lado||""):""});
+      if(fmAnt&&fmAnt.id!==o.fam&&fmAnt.mapa===cm.id)await patchDoc("families",fmAnt.id,{mapa:"",local:""});
+      if(fmNovo&&(!fmNovo.mapa||fmNovo.mapa===cm.id))await patchDoc("families",fmNovo.id,{mapa:cm.id,local:cm.nome||""});
+     }
+    }
+    if(antes&&antes.id!==o.fam&&antes.mapa===mapId)await patchDoc("families",antes.id,{mapa:"",local:""});
+    if(fm&&(!fm.mapa||fm.mapa===mapId))await patchDoc("families",fm.id,{mapa:mapId,local:o.nome});
+   }catch(e){alert("Mapa salvo, mas a família/favela antiga não foi totalmente atualizada: "+(e.message||e))}
    closeM();return}
   if(col==="lados"){o.ord=it.ord||Date.now();if(it.tipo)o.tipo=it.tipo;
    if(id&&it.nome&&o.nome!==it.nome){if(!isOwner())return $("#er").textContent="Só o Owner pode renomear";
@@ -2071,5 +1888,5 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 </script>
 </body>
 </html>
-index_produtos_todos_ver_e_baixar.html
-Exibindo index_produtos_todos_ver_e_baixar.html.
+index_atualizado.html
+Exibindo index_atualizado.html.
