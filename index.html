@@ -312,8 +312,12 @@ const CFG={
   {k:"nome",l:"Nome da família",r:1},{k:"tablet",l:"Tablet (Ilegal01 a Ilegal70)",t:"sel",o:tabOpts,r:1},{k:"lado",l:"Lado",t:"sel",o:LADOS},{k:"modelo",l:"Modelo (contrato ou ticket)",t:"sel",o:MODELOS},
   {k:"lider",l:"Líder"},{k:"idl",l:"ID"},{k:"tel",l:"Telefone"},{k:"entrada",l:"Data de entrada na cidade (em branco = data de cadastro no site)",t:"date"},{k:"mapa",l:"Mapas disponíveis",t:"sel",o:mapFreeOpts},
   {k:"p1",l:"Produto 1",t:"sel",o:prodOpts},{k:"p2",l:"Produto 2",t:"sel",o:prodOpts}],
-  h:["Ilegal","Família","Lado","Modelo","Produtos","Líder","Entrada"],
-  r:f=>[`<b>${esc(f.tablet||"—")}</b>`,esc(f.nome),tag(f.lado,lc(f.lado)),tag(f.modelo,f.modelo==="Contrato"?"tc":"tk"),[f.p1,f.p2].filter(Boolean).map(n=>esc(n.split(" › ")[0])).join(", ")||"—",
+  h:["Ilegal","Família","Mapa","Lado","Modelo","Produtos","Líder","Entrada"],
+  r:f=>[`<b>${esc(f.tablet||"—")}</b>`,esc(f.nome),
+   (()=>{const mp=S.locais.find(m=>m.fam===f.id)||(f.mapa?S.locais.find(m=>m.id===f.mapa):null)||(f.tablet?S.locais.find(m=>m.tablet===f.tablet):null);
+    const nm=mp?mp.nome:(f.local||"");
+    return nm?`<span style="white-space:nowrap">${esc(nm)}</span>`:'<span class="mut">—</span>';
+   })(),tag(f.lado,lc(f.lado)),tag(f.modelo,f.modelo==="Contrato"?"tc":"tk"),[f.p1,f.p2].filter(Boolean).map(n=>esc(n.split(" › ")[0])).join(", ")||"—",
    (()=>{const idL=String(f.idl||"").trim(),nmL=String(f.lider||"").trim();
     if(!idL&&!nmL)return'<span class="mut">—</span>';
     return`<div style="display:flex;align-items:baseline;gap:6px;white-space:nowrap">${idL?`<span class="mut" style="font-size:12px;font-variant-numeric:tabular-nums">[${esc(idL)}]</span>`:""}<span>${esc(nmL||"—")}</span></div>`;
