@@ -284,11 +284,18 @@ const slotEntOpts=()=>Array.from({length:70},(_,i)=>{const t="Ilegal"+String(i+1
 const mapEntOpts=()=>S.locais.filter(m=>!m.fam&&!S.entradas.some(e=>e.mapa===m.id&&e.id!==editId)).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(m=>[m.id,(m.nome||"")+(m.tipo?" ("+m.tipo+")":"")+(m.tablet?" · "+m.tablet:"")]);
 const ilOpts=()=>Array.from({length:70},(_,i)=>{const t="Ilegal"+String(i+1).padStart(2,"0"),f=S.families.find(x=>x.tablet===t),e=S.entradas.find(x=>x.tablet===t);return[t,t+" · "+(f?f.nome+" ("+(f.lado||"-")+")":e?"Pré-cadastro: "+e.nome+" ("+(e.lado||"-")+")":"(Sem família vinculada)")]});
 const _ilOld=()=>S.families.filter(f=>f.tablet).sort((a,b)=>a.tablet.localeCompare(b.tablet)).map(f=>[f.id,f.tablet+" · "+f.nome+" ("+(f.lado||"-")+")"]);
-const items=p=>p.itens||(p.subs||[]).map(n=>({n}));
+const normRange=i=>{
+ if(!i||typeof i!=="object")return i;
+ const a=i.min==null||i.min===""||isNaN(Number(i.min))?null:Number(i.min);
+ const b=i.max==null||i.max===""||isNaN(Number(i.max))?null:Number(i.max);
+ if(a!=null&&b!=null&&a>b)return{...i,min:b,max:a};
+ return{...i,min:a,max:b};
+};
+const items=p=>(p.itens||(p.subs||[]).map(n=>({n}))).map(normRange);
 const money=(v,u)=>v==null?"":u==="%"?v+"%":"R$ "+Number(v).toLocaleString("pt-BR");
-const rng=(i,u)=>i.min==null?"":(i.max==null||i.max===i.min?money(i.min,u):money(i.min,u)+" – "+money(i.max,u));
-const itRow=(i={})=>`<div class="itr"><input class="in-n" placeholder="Ex.: FIVE" value="${esc(i.n??"")}"><input class="in-a" type="number" min="0" step="any" placeholder="Mín." value="${i.min??""}"><input class="in-b" type="number" min="0" step="any" placeholder="Máx." value="${i.max??""}"><button type="button" class="sm dng" data-ir="1" title="Remover subproduto">✕</button></div>`;
-const rngHtml=(i,u)=>i.min==null?"":(i.max==null||i.max===i.min?`<span class="sv1">${money(i.min,u)}</span>`:`<span>${money(i.min,u)}</span><span class="sep">–</span><span>${money(i.max,u)}</span>`);
+const rng=(i,u)=>{const x=normRange(i);return x.min==null?"":(x.max==null||x.max===x.min?money(x.min,u):money(x.min,u)+" – "+money(x.max,u))};
+const itRow=(i={})=>{const x=normRange(i);return`<div class="itr"><input class="in-n" placeholder="Ex.: FIVE" value="${esc(x.n??"")}"><input class="in-a" type="number" min="0" step="any" placeholder="Mín." value="${x.min??""}"><input class="in-b" type="number" min="0" step="any" placeholder="Máx." value="${x.max??""}"><button type="button" class="sm dng" data-ir="1" title="Remover subproduto">✕</button></div>`};
+const rngHtml=(i,u)=>{const x=normRange(i);return x.min==null?"":(x.max==null||x.max===x.min?`<span class="sv1">${money(x.min,u)}</span>`:`<span>${money(x.min,u)}</span><span class="sep">–</span><span>${money(x.max,u)}</span>`)};
 const subCell=p=>p?{html:items(p).map(i=>`<div class="sbr2"><span>${esc(i.n)}</span><span class="sbv2">${esc(rng(i,p.un))}</span></div>`).join("")||"—",txt:items(p).map(i=>i.n+(rng(i,p.un)?" "+rng(i,p.un):"")).join("; ")}:{html:"—",txt:""};
 const fOf=p=>S.families.filter(f=>[f.p1,f.p2].some(x=>x&&(x===p.nome||x.startsWith(p.nome+" › "))));
 const tEnd=t=>{const d=new Date((t.inicio||today)+"T23:59:59");d.setDate(d.getDate()+(Number(t.dias)||7));return d};
@@ -324,7 +331,7 @@ const CFG={
    })(),
    (()=>{const dtE=famEntrada(f);return dtE?`<span style="white-space:nowrap;font-variant-numeric:tabular-nums">${esc(fmt(dtE))}</span>`:'<span class="mut">—</span>'})()],sort:(a,b)=>(a.nome||"").localeCompare(b.nome||"")},
  products:{t:"Produto",perm:"prod_adm_only",f:[{k:"nome",l:"Nome do produto",r:1},{k:"un",l:"Unidade dos valores (R$ ou %)"},{k:"itens",l:"Subprodutos (um por linha: Nome ; valor mín ; valor máx)",t:"items"}],
-  h:["Produto","Subprodutos (valores)","Famílias por lado"],r:p=>[`<b>${esc(p.nome)}</b>`,items(p).map(i=>`<div class="sbr"><span class="sbn">${esc(i.n)}</span><span class="sbv">${rngHtml(i,p.un)}</span></div>`).join("")||'<span class="mut">—</span>',LADOS.map(l=>{const fs=fOf(p).filter(f=>f.lado===l);return`<div style="margin:3px 0">${tag(l+" · "+fs.length,lc(l))} ${fs.map(f=>esc(f.nome)).join(", ")||'<span class="mut">—</span>'}</div>`}).join("")+`<span class="mut">Total: ${fOf(p).length}</span>`],sort:(a,b)=>(a.nome||"").localeCompare(b.nome||"")},
+  h:["Produto","Subprodutos (valores)","Famílias por lado"],r:p=>[`<b>${esc(p.nome)}</b>`,[...items(p)].sort((a,b)=>(a.min??Infinity)-(b.min??Infinity)||(a.max??Infinity)-(b.max??Infinity)||(a.n||"").localeCompare(b.n||"","pt-BR")).map(i=>`<div class="sbr"><span class="sbn">${esc(i.n)}</span><span class="sbv">${rngHtml(i,p.un)}</span></div>`).join("")||'<span class="mut">—</span>',LADOS.map(l=>{const fs=fOf(p).filter(f=>f.lado===l);return`<div style="margin:3px 0">${tag(l+" · "+fs.length,lc(l))} ${fs.map(f=>esc(f.nome)).join(", ")||'<span class="mut">—</span>'}</div>`}).join("")+`<span class="mut">Total: ${fOf(p).length}</span>`],sort:(a,b)=>(a.nome||"").localeCompare(b.nome||"")},
  rps:{t:"RP",perm:"rps_edit",f:[
   {k:"data",l:"Data",t:"date",r:1},{k:"tipo",l:"Tipo",t:"sel",o:TIPOS,r:1},{k:"lado",l:"Lado do crime",t:"sel",o:()=>[...LADOS,"Ambos"]},
   {k:"fams",l:"Famílias envolvidas",t:"fchips"},{k:"ausentes",l:"Famílias ausentes (chamadas, mas não compareceram)",t:"fchips",opt:1,btn:"Adicionar famílias ausentes"},{k:"recusou",l:"Famílias que não quiseram participar",t:"fchips",opt:1,btn:"Adicionar famílias que não quiseram participar"},{k:"srv",l:"Serviços usados no conteúdo",t:"multi",o:SERV},{k:"criadores",l:"Criadores de conteúdo",t:"multi",o:critOpts},
